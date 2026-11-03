@@ -1,0 +1,279 @@
+@extends('layouts.admin')
+
+@section('title', 'System Settings & Support Contacts')
+@section('page_title', 'System Settings, Payment Gateway & Support Contacts')
+
+@section('content')
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card-custom">
+            <div class="card-custom-header">
+                <h6 class="card-custom-title">
+                    <i class="fa-solid fa-sliders text-primary"></i>
+                    <span>Configure Site, UPI & Floating Support Contacts</span>
+                </h6>
+            </div>
+            <div class="card-custom-body">
+                <form method="POST" action="{{ route('admin.payments.settings.update') }}" enctype="multipart/form-data">
+                    @csrf
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="siteName" class="form-label fw-bold small text-muted">Portal / Site Name</label>
+                            <input type="text" class="form-control" id="siteName" name="site_name" value="{{ old('site_name', $setting->site_name) }}" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="upiId" class="form-label fw-bold small text-muted">Official Merchant UPI ID <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control font-monospace" id="upiId" name="upi_id" value="{{ old('upi_id', $setting->upi_id) }}" placeholder="e.g. merchant@upi" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="upiName" class="form-label fw-bold small text-muted">Payee / Merchant Business Name</label>
+                            <input type="text" class="form-control" id="upiName" name="upi_name" value="{{ old('upi_name', $setting->upi_name) }}" placeholder="e.g. Official Lottery Payments">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="winMultiplier" class="form-label fw-bold small text-muted">Winning Multiplier (Slot Payout Rate)</label>
+                            <div class="input-group">
+                                <input type="number" step="0.5" min="1" class="form-control fw-bold" id="winMultiplier" name="win_multiplier" value="{{ old('win_multiplier', $setting->win_multiplier) }}" required>
+                                <span class="input-group-text bg-light">x (e.g. 90x)</span>
+                            </div>
+                            <div class="form-text small">E.g., 90x means ₹10 bet pays gross ₹900 on winning.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="winCommissionPercent" class="form-label fw-bold small text-muted">
+                                <i class="fa-solid fa-percent text-success me-1"></i> Admin Win Commission Deduction
+                            </label>
+                            <div class="input-group">
+                                <input type="number" step="0.5" min="0" max="100" class="form-control fw-bold text-success font-monospace" id="winCommissionPercent" name="win_commission_percent" value="{{ old('win_commission_percent', $setting->win_commission_percent ?? 10.00) }}" required>
+                                <span class="input-group-text bg-success bg-opacity-10 text-success fw-bold">% Deduction</span>
+                            </div>
+                            <div class="form-text small">Deducted from winning profit across all games. E.g. 10% on 2x win (₹100 bet + ₹100 profit) gives ₹90 profit to player (₹190 total payout) and ₹10 to admin.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="referralCommissionPercent" class="form-label fw-bold small text-muted">
+                                <i class="fa-solid fa-users text-warning me-1"></i> First Deposit Referral Bonus to Parent
+                            </label>
+                            <div class="input-group">
+                                <input type="number" step="0.1" min="0" max="100" class="form-control fw-bold text-dark font-monospace" id="referralCommissionPercent" name="referral_commission_percent" value="{{ old('referral_commission_percent', $setting->referral_commission_percent ?? 1.00) }}" required>
+                                <span class="input-group-text bg-warning bg-opacity-10 text-dark fw-bold">% Bonus</span>
+                            </div>
+                            <div class="form-text small">Credited to the parent user when a referred child makes their 1st approved deposit. (Default: 1.00%)</div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="minDeposit" class="form-label fw-bold small text-muted">Minimum Deposit (₹)</label>
+                            <input type="number" step="1" min="1" class="form-control" id="minDeposit" name="min_deposit" value="{{ old('min_deposit', $setting->min_deposit) }}" required>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="maxDeposit" class="form-label fw-bold small text-muted">Maximum Deposit (₹)</label>
+                            <input type="number" step="1" min="1" class="form-control" id="maxDeposit" name="max_deposit" value="{{ old('max_deposit', $setting->max_deposit) }}" required>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="minWithdrawal" class="form-label fw-bold small text-muted">Minimum Withdrawal (₹)</label>
+                            <input type="number" step="1" min="1" class="form-control" id="minWithdrawal" name="min_withdrawal" value="{{ old('min_withdrawal', $setting->min_withdrawal) }}" required>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="lockMins" class="form-label fw-bold small text-muted">Betting Cutoff (Lock Mins)</label>
+                            <div class="input-group">
+                                <input type="number" min="1" max="10" class="form-control" id="lockMins" name="betting_lock_minutes" value="{{ old('betting_lock_minutes', $setting->betting_lock_minutes) }}" required>
+                                <span class="input-group-text bg-light">Mins</span>
+                            </div>
+                        </div>
+
+                        <!-- Direct Bank Account Transfer for Player Deposit (Optional) -->
+                        <div class="col-12 mt-3 pt-3 border-top">
+                            <h6 class="fw-bold text-dark d-flex align-items-center gap-2 mb-1">
+                                <i class="fa-solid fa-building-columns text-primary"></i>
+                                <span>Official Bank Account Transfer Details (Optional)</span>
+                            </h6>
+                            <p class="small text-muted mb-3">If filled, these bank details will appear on the player Deposit page so players can also pay via direct Bank Transfer (IMPS/NEFT) in addition to UPI.</p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="businessName" class="form-label fw-bold small text-muted">
+                                Business / Account Holder Name <span class="text-muted">(Optional)</span>
+                            </label>
+                            <input type="text" class="form-control" id="businessName" name="business_name" value="{{ old('business_name', $setting->business_name ?? $setting->upi_name) }}" placeholder="e.g. Red247 Online Entertainment">
+                            <div class="form-text small">Name registered with the bank account / business.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="bankName" class="form-label fw-bold small text-muted">
+                                Bank Name <span class="text-muted">(Optional)</span>
+                            </label>
+                            <input type="text" class="form-control" id="bankName" name="bank_name" value="{{ old('bank_name', $setting->bank_name) }}" placeholder="e.g. State Bank of India / HDFC Bank">
+                            <div class="form-text small">Name of the bank.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="bankAccountNumber" class="form-label fw-bold small text-muted">
+                                Bank Account Number <span class="text-muted">(Optional)</span>
+                            </label>
+                            <input type="text" class="form-control font-monospace" id="bankAccountNumber" name="bank_account_number" value="{{ old('bank_account_number', $setting->bank_account_number) }}" placeholder="e.g. 50100234567890">
+                            <div class="form-text small">Player will transfer deposit amount to this account number.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="bankIfsc" class="form-label fw-bold small text-muted">
+                                Bank IFSC Code <span class="text-muted">(Optional)</span>
+                            </label>
+                            <input type="text" class="form-control font-monospace text-uppercase" id="bankIfsc" name="bank_ifsc" value="{{ old('bank_ifsc', $setting->bank_ifsc) }}" placeholder="e.g. HDFC0001234" style="text-transform: uppercase;">
+                            <div class="form-text small">11-character Indian Financial System Code.</div>
+                        </div>
+
+                        <!-- Betting Amount Controlling For Both Games -->
+                        <div class="col-12 mt-3 pt-3 border-top">
+                            <h6 class="fw-bold text-dark d-flex align-items-center gap-2 mb-2">
+                                <i class="fa-solid fa-gamepad text-primary"></i>
+                                <span>Betting Amount Controlling (Both Games)</span>
+                            </h6>
+                            <p class="small text-muted mb-3">Control real-time minimum and maximum allowed bet stake values for players on both games.</p>
+                        </div>
+
+                        <!-- 2-Digit Lottery Bet Controls -->
+                        <div class="col-md-6">
+                            <div class="p-3 rounded-3 border bg-light h-100">
+                                <div class="fw-bold text-primary small text-uppercase mb-2">
+                                    <i class="fa-solid fa-ticket me-1"></i> 2-Digit Slot Game Limits
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <label for="lotteryMinBet" class="form-label fw-bold small text-muted">Min Bet (₹)</label>
+                                        <input type="number" step="1" min="1" class="form-control fw-bold font-monospace" id="lotteryMinBet" name="lottery_min_bet" value="{{ old('lottery_min_bet', $setting->lottery_min_bet ?? 10) }}" required>
+                                    </div>
+                                    <div class="col-6">
+                                        <label for="lotteryMaxBet" class="form-label fw-bold small text-muted">Max Bet (₹)</label>
+                                        <input type="number" step="10" min="1" class="form-control fw-bold font-monospace" id="lotteryMaxBet" name="lottery_max_bet" value="{{ old('lottery_max_bet', $setting->lottery_max_bet ?? 10000) }}" required>
+                                    </div>
+                                </div>
+                                <div class="form-text small mt-2">Applies to all slots (XA–XJ). Players cannot bet below min or above max.</div>
+                            </div>
+                        </div>
+
+                        <!-- WinGo Color Game Bet Controls -->
+                        <div class="col-md-6">
+                            <div class="p-3 rounded-3 border bg-light h-100">
+                                <div class="fw-bold text-danger small text-uppercase mb-2">
+                                    <i class="fa-solid fa-palette me-1"></i> WinGo Color Game Limits
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <label for="wingoMinBet" class="form-label fw-bold small text-muted">Min Bet (₹)</label>
+                                        <input type="number" step="1" min="1" class="form-control fw-bold font-monospace" id="wingoMinBet" name="wingo_min_bet" value="{{ old('wingo_min_bet', $setting->wingo_min_bet ?? 1) }}" required>
+                                    </div>
+                                    <div class="col-6">
+                                        <label for="wingoMaxBet" class="form-label fw-bold small text-muted">Max Bet (₹)</label>
+                                        <input type="number" step="50" min="1" class="form-control fw-bold font-monospace" id="wingoMaxBet" name="wingo_max_bet" value="{{ old('wingo_max_bet', $setting->wingo_max_bet ?? 50000) }}" required>
+                                    </div>
+                                </div>
+                                <div class="form-text small mt-2">Applies to WinGo rounds (30s, 1m, 3m, 5m for colors, numbers, size).</div>
+                            </div>
+                        </div>
+
+                        <!-- Quick Link to Dedicated Support Contacts Page -->
+                        <div class="col-12 mt-4" id="support-settings">
+                            <div class="p-3 rounded-4 border d-flex flex-wrap align-items-center justify-content-between gap-3 shadow-sm" style="background: rgba(34, 197, 94, 0.08); border-color: rgba(34, 197, 94, 0.3) !important;">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px; font-size: 1.25rem;">
+                                        <i class="fa-solid fa-headset"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="fw-bold text-dark mb-1">Website Floating Support Settings (WhatsApp & Email)</h6>
+                                        <div class="small text-muted">
+                                            Current WhatsApp: <strong class="text-success font-monospace">{{ $setting->support_whatsapp ?? '9026217223' }}</strong> &bull; Email: <strong class="text-primary">{{ $setting->support_email ?? 'red247.online@gmail.com' }}</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                                <a href="{{ route('admin.support.index') }}" class="btn btn-success rounded-pill fw-bold px-4 py-2 shadow-sm">
+                                    <i class="fa-solid fa-headset me-2"></i> Manage Support Contacts Page &rarr;
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Upload QR Code File -->
+                        <div class="col-12 mt-4 pt-3 border-top">
+                            <label for="qrCodeInput" class="form-label fw-bold text-dark">
+                                <i class="fa-solid fa-cloud-arrow-up text-primary me-1"></i> Upload UPI QR Code Image
+                            </label>
+                            <input type="file" class="form-control" id="qrCodeInput" name="qr_code" accept="image/*" onchange="previewQR(this)">
+                            <div class="form-text small">Upload your PhonePe, Google Pay, or Paytm merchant QR image (PNG, JPG, WEBP - Max 4MB). Users will scan this QR to deposit.</div>
+                        </div>
+
+                        <div class="col-12">
+                            <label for="instructions" class="form-label fw-bold small text-muted">Deposit Instructions for Players</label>
+                            <textarea class="form-control" id="instructions" name="instructions" rows="3">{{ old('instructions', $setting->instructions) }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-top d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary px-4 py-2 rounded-pill fw-bold shadow-sm" style="background: #0077b6; border: none;">
+                            <i class="fa-solid fa-floppy-disk me-2"></i> Save & Update Settings
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Live QR Preview & Floating Support Preview -->
+    <div class="col-lg-4">
+        <!-- Live QR Preview Card -->
+        <div class="card-custom text-center mb-4">
+            <div class="card-custom-header justify-content-center">
+                <h6 class="card-custom-title">
+                    <i class="fa-solid fa-eye text-info"></i>
+                    <span>Player Deposit QR Preview</span>
+                </h6>
+            </div>
+            <div class="card-custom-body">
+                <div class="p-3 bg-light rounded-4 border d-inline-block shadow-sm mb-3">
+                    <img id="qrPreviewImg" src="{{ $setting->qr_code_url }}" alt="QR Preview" class="img-fluid rounded-3" style="max-height: 200px; width: auto;" />
+                </div>
+
+                <div class="fw-bold text-dark font-monospace mb-1">{{ $setting->upi_id ?? 'Not set' }}</div>
+                <div class="text-muted small mb-2">{{ $setting->upi_name ?? 'Lottery' }}</div>
+
+                <div class="alert alert-light border small text-muted text-start mb-0">
+                    <i class="fa-solid fa-circle-check text-success me-1"></i> Players see this QR code immediately when they open the Deposit screen.
+                </div>
+            </div>
+        </div>
+
+        <!-- Link to Dedicated Support Contacts Page -->
+        <div class="card-custom">
+            <div class="card-custom-body text-center p-4">
+                <div class="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center mb-3" style="width: 56px; height: 56px; font-size: 1.5rem;">
+                    <i class="fa-solid fa-headset"></i>
+                </div>
+                <h6 class="fw-bold text-dark mb-1">WhatsApp & Email Support</h6>
+                <p class="small text-muted mb-3">Manage floating WhatsApp number and support email on the dedicated settings page.</p>
+                <a href="{{ route('admin.support.index') }}" class="btn btn-outline-success rounded-pill fw-bold px-4 py-2 w-100">
+                    <i class="fa-solid fa-gear me-1"></i> Open Support Settings
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@section('scripts')
+<script>
+    function previewQR(input) {
+        const preview = document.getElementById('qrPreviewImg');
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                preview.src = e.target.result;
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>
+@endsection

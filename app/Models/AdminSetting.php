@@ -1,0 +1,297 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class AdminSetting extends Model
+{
+    protected $fillable = [
+        'site_name',
+        'upi_id',
+        'upi_name',
+        'business_name',
+        'bank_account_number',
+        'bank_ifsc',
+        'bank_name',
+        'qr_code_path',
+        'min_deposit',
+        'max_deposit',
+        'min_withdrawal',
+        'win_multiplier',
+        'win_commission_percent',
+        'referral_commission_percent',
+        'lottery_min_bet',
+        'lottery_max_bet',
+        'wingo_min_bet',
+        'wingo_max_bet',
+        'andar_multiplier',
+        'bahar_multiplier',
+        'andar_bahar_min_bet',
+        'andar_bahar_max_bet',
+        'andar_bahar_range_1_5',
+        'andar_bahar_range_6_10',
+        'andar_bahar_range_11_15',
+        'andar_bahar_range_16_25',
+        'andar_bahar_range_26_plus',
+        'aviator_min_bet',
+        'aviator_max_bet',
+        'aviator_manual_multiplier',
+        'mines_min_bet',
+        'mines_max_bet',
+        'mines_house_edge',
+        'mines_jackpot_min_bet',
+        'mines_jackpot_pool',
+        'mines_control_mode',
+        'mines_rigged_rate',
+        'mines_force_blast_step',
+        'mines_max_win_multiplier',
+        'vortex_min_bet',
+        'vortex_max_bet',
+        'vortex_house_edge',
+        'vortex_control_mode',
+        'vortex_rigged_rate',
+        'vortex_max_multiplier_cap',
+        'teen_patti_min_bet',
+        'teen_patti_max_bet',
+        'teen_patti_odds_player',
+        'teen_patti_odds_tie',
+        'teen_patti_round_duration',
+        'teen_patti_control_mode',
+        'teen_patti_manual_winner',
+        'dragon_tiger_min_bet',
+        'dragon_tiger_max_bet',
+        'dragon_tiger_odds_main',
+        'dragon_tiger_odds_tie',
+        'dragon_tiger_odds_suited_tie',
+        'dragon_tiger_round_duration',
+        'dragon_tiger_control_mode',
+        'dragon_tiger_manual_winner',
+        'roulette_min_bet',
+        'roulette_max_bet',
+        'roulette_round_duration',
+        'roulette_control_mode',
+        'roulette_manual_number',
+        'horse_racing_min_bet',
+        'horse_racing_max_bet',
+        'horse_racing_round_duration',
+        'horse_racing_control_mode',
+        'horse_racing_manual_winner',
+        'support_whatsapp',
+        'support_email',
+        'betting_lock_minutes',
+        'auto_result_mode',
+        'instructions',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'min_deposit' => 'decimal:2',
+            'max_deposit' => 'decimal:2',
+            'min_withdrawal' => 'decimal:2',
+            'win_multiplier' => 'decimal:2',
+            'win_commission_percent' => 'decimal:2',
+            'referral_commission_percent' => 'decimal:2',
+            'lottery_min_bet' => 'decimal:2',
+            'lottery_max_bet' => 'decimal:2',
+            'wingo_min_bet' => 'decimal:2',
+            'wingo_max_bet' => 'decimal:2',
+            'andar_multiplier' => 'decimal:2',
+            'bahar_multiplier' => 'decimal:2',
+            'andar_bahar_min_bet' => 'decimal:2',
+            'andar_bahar_max_bet' => 'decimal:2',
+            'andar_bahar_range_1_5' => 'decimal:2',
+            'andar_bahar_range_6_10' => 'decimal:2',
+            'andar_bahar_range_11_15' => 'decimal:2',
+            'andar_bahar_range_16_25' => 'decimal:2',
+            'andar_bahar_range_26_plus' => 'decimal:2',
+            'aviator_min_bet' => 'decimal:2',
+            'aviator_max_bet' => 'decimal:2',
+            'aviator_manual_multiplier' => 'decimal:2',
+            'mines_min_bet' => 'decimal:2',
+            'mines_max_bet' => 'decimal:2',
+            'mines_house_edge' => 'decimal:2',
+            'mines_jackpot_min_bet' => 'decimal:2',
+            'mines_jackpot_pool' => 'decimal:2',
+            'mines_control_mode' => 'string',
+            'mines_rigged_rate' => 'decimal:2',
+            'mines_force_blast_step' => 'integer',
+            'mines_max_win_multiplier' => 'decimal:2',
+            'vortex_min_bet' => 'decimal:2',
+            'vortex_max_bet' => 'decimal:2',
+            'vortex_house_edge' => 'decimal:2',
+            'vortex_control_mode' => 'string',
+            'vortex_rigged_rate' => 'decimal:2',
+            'vortex_max_multiplier_cap' => 'decimal:2',
+            'teen_patti_min_bet' => 'decimal:2',
+            'teen_patti_max_bet' => 'decimal:2',
+            'teen_patti_odds_player' => 'decimal:2',
+            'teen_patti_odds_tie' => 'decimal:2',
+            'teen_patti_round_duration' => 'integer',
+            'dragon_tiger_min_bet' => 'decimal:2',
+            'dragon_tiger_max_bet' => 'decimal:2',
+            'dragon_tiger_odds_main' => 'decimal:2',
+            'dragon_tiger_odds_tie' => 'decimal:2',
+            'dragon_tiger_odds_suited_tie' => 'decimal:2',
+            'dragon_tiger_round_duration' => 'integer',
+            'roulette_min_bet' => 'decimal:2',
+            'roulette_max_bet' => 'decimal:2',
+            'roulette_round_duration' => 'integer',
+            'roulette_manual_number' => 'integer',
+            'horse_racing_min_bet' => 'decimal:2',
+            'horse_racing_max_bet' => 'decimal:2',
+            'horse_racing_round_duration' => 'integer',
+            'horse_racing_manual_winner' => 'integer',
+            'auto_result_mode' => 'boolean',
+        ];
+    }
+
+    public static function current(): self
+    {
+        $defaults = [
+            'site_name' => 'red247.online',
+            'upi_id' => 'admin@upi',
+            'upi_name' => 'red247 Official',
+            'min_deposit' => 100.00,
+            'max_deposit' => 50000.00,
+            'min_withdrawal' => 200.00,
+            'win_multiplier' => 90.00,
+            'win_commission_percent' => 10.00,
+            'referral_commission_percent' => 1.00,
+            'lottery_min_bet' => 10.00,
+            'lottery_max_bet' => 10000.00,
+            'wingo_min_bet' => 1.00,
+            'wingo_max_bet' => 50000.00,
+            'andar_multiplier' => 1.95,
+            'bahar_multiplier' => 1.95,
+            'andar_bahar_min_bet' => 10.00,
+            'andar_bahar_max_bet' => 50000.00,
+            'andar_bahar_range_1_5' => 3.50,
+            'andar_bahar_range_6_10' => 4.00,
+            'andar_bahar_range_11_15' => 5.00,
+            'andar_bahar_range_16_25' => 4.50,
+            'andar_bahar_range_26_plus' => 8.00,
+            'aviator_min_bet' => 10.00,
+            'aviator_max_bet' => 50000.00,
+            'mines_min_bet' => 1.00,
+            'mines_max_bet' => 25000.00,
+            'mines_house_edge' => 3.00,
+            'mines_jackpot_min_bet' => 10.00,
+            'mines_jackpot_pool' => 1417.61,
+            'mines_control_mode' => 'fair',
+            'mines_rigged_rate' => 0.00,
+            'mines_force_blast_step' => 0,
+            'mines_max_win_multiplier' => 0.00,
+            'vortex_min_bet' => 1.00,
+            'vortex_max_bet' => 25000.00,
+            'vortex_house_edge' => 3.50,
+            'vortex_control_mode' => 'fair',
+            'vortex_rigged_rate' => 0.00,
+            'vortex_max_multiplier_cap' => 0.00,
+            'teen_patti_min_bet' => 5.00,
+            'teen_patti_max_bet' => 25000.00,
+            'teen_patti_odds_player' => 1.95,
+            'teen_patti_odds_tie' => 9.00,
+            'teen_patti_round_duration' => 25,
+            'teen_patti_control_mode' => 'fair',
+            'teen_patti_manual_winner' => null,
+            'dragon_tiger_min_bet' => 5.00,
+            'dragon_tiger_max_bet' => 25000.00,
+            'dragon_tiger_odds_main' => 1.95,
+            'dragon_tiger_odds_tie' => 9.00,
+            'dragon_tiger_odds_suited_tie' => 50.00,
+            'dragon_tiger_round_duration' => 25,
+            'dragon_tiger_control_mode' => 'fair',
+            'dragon_tiger_manual_winner' => null,
+            'roulette_min_bet' => 10.00,
+            'roulette_max_bet' => 25000.00,
+            'roulette_round_duration' => 30,
+            'roulette_control_mode' => 'fair',
+            'roulette_manual_number' => null,
+            'horse_racing_min_bet' => 10.00,
+            'horse_racing_max_bet' => 25000.00,
+            'horse_racing_round_duration' => 60,
+            'horse_racing_control_mode' => 'fair',
+            'horse_racing_manual_winner' => null,
+            'support_whatsapp' => '9026217223',
+            'support_email' => 'red247.online@gmail.com',
+            'betting_lock_minutes' => 2,
+            'auto_result_mode' => true,
+        ];
+
+        try {
+            return static::firstOrCreate([], $defaults);
+        } catch (\Throwable) {
+            return (new static)->forceFill($defaults);
+        }
+    }
+
+    /**
+     * Get resolved accessible URL for QR Code with live hosting fallbacks.
+     */
+    public function getQrCodeUrlAttribute(): string
+    {
+        if (! empty($this->qr_code_path)) {
+            $baseName = basename($this->qr_code_path);
+
+            // 1. Direct public folder: public/uploads/qr/... (works on any shared hosting without symlink)
+            if (file_exists(public_path('uploads/qr/'.$baseName))) {
+                return asset('uploads/qr/'.$baseName);
+            }
+
+            // 2. Direct exact path matching in public_path
+            if (file_exists(public_path($this->qr_code_path))) {
+                return asset($this->qr_code_path);
+            }
+
+            // 3. Standard symlinked storage: public/storage/...
+            if (file_exists(public_path('storage/'.$this->qr_code_path))) {
+                return asset('storage/'.$this->qr_code_path);
+            }
+
+            // 4. File in storage/app/public/...: stream via fallback route
+            if (file_exists(storage_path('app/public/'.$this->qr_code_path))) {
+                return url('/storage/'.$this->qr_code_path);
+            }
+
+            return asset('storage/'.$this->qr_code_path);
+        }
+
+        // Dynamic fallback generator using configured UPI ID & Name
+        $upiId = urlencode($this->upi_id ?? 'red247@upi');
+        $upiName = urlencode($this->upi_name ?? 'red247.online');
+
+        return "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi://pay?pa={$upiId}%26pn={$upiName}";
+    }
+
+    /**
+     * Check if custom QR file is present on disk.
+     */
+    public function hasCustomQr(): bool
+    {
+        if (empty($this->qr_code_path)) {
+            return false;
+        }
+
+        return file_exists(public_path($this->qr_code_path))
+            || file_exists(public_path('storage/'.$this->qr_code_path))
+            || file_exists(storage_path('app/public/'.$this->qr_code_path));
+    }
+
+    /**
+     * Determine if admin has configured bank account details for direct deposit.
+     */
+    public function hasBankDetails(): bool
+    {
+        return ! empty($this->bank_account_number) || ! empty($this->bank_ifsc);
+    }
+
+    /**
+     * Get effective business or payee name.
+     */
+    public function getEffectiveBusinessNameAttribute(): string
+    {
+        return $this->business_name ?: ($this->upi_name ?: $this->site_name);
+    }
+}
