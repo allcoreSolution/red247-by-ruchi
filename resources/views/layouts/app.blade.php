@@ -995,12 +995,12 @@
                         <span class="game-btn-tag">Derby</span>
                     </a>
 
-                    <!-- 10. Cricket Live Sports -->
-                    <a href="{{ route('sports.cricket') }}" class="game-nav-btn game-nav-cricket {{ request()->routeIs('sports.cricket*') ? 'active' : '' }}" style="--btn-accent: #22c55e;">
-                        <span class="game-btn-icon text-success"><i class="fa-solid fa-baseball-bat-ball"></i></span>
-                        <span>Cricket Sports</span>
-                        <span class="game-btn-tag bg-success text-white">Live</span>
-                    </a>
+                    <!-- 10. Cricket Live Sports (Disabled in UI During Development - Accessible via direct URL) -->
+                    <div class="game-nav-btn game-nav-cricket opacity-50" style="cursor: not-allowed; pointer-events: none; --btn-accent: #64748b;" title="Under Development">
+                        <span class="game-btn-icon text-secondary"><i class="fa-solid fa-baseball-bat-ball"></i></span>
+                        <span class="text-secondary">Cricket Sports</span>
+                        <span class="game-btn-tag bg-secondary text-white">In Dev</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1662,18 +1662,18 @@
                             </a>
                         </div>
 
-                        <!-- 10. Cricket Live Sports -->
+                        <!-- 10. Cricket Live Sports (Disabled in UI During Development - Accessible via direct URL) -->
                         <div class="col-6">
-                            <a href="{{ route('sports.cricket') }}" class="game-sheet-card {{ request()->routeIs('sports.cricket*') ? 'is-active-game' : '' }}" style="border-color: rgba(34, 197, 94, 0.4);">
-                                <div class="game-sheet-icon text-success">
+                            <div class="game-sheet-card" style="opacity: 0.55; cursor: not-allowed; pointer-events: none; border-color: rgba(100, 116, 139, 0.3);" title="Under Development">
+                                <div class="game-sheet-icon text-secondary">
                                     <i class="fa-solid fa-baseball-bat-ball"></i>
                                 </div>
                                 <div class="game-sheet-info">
-                                    <div class="game-sheet-title">Cricket Sports</div>
-                                    <div class="game-sheet-tag text-success">Live Odds</div>
+                                    <div class="game-sheet-title text-secondary">Cricket Sports</div>
+                                    <div class="game-sheet-tag text-muted">In Dev</div>
                                 </div>
-                                <span class="game-sheet-badge live">Live</span>
-                            </a>
+                                <span class="game-sheet-badge bg-secondary text-white">Soon</span>
+                            </div>
                         </div>
                     </div>
 

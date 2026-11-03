@@ -894,8 +894,8 @@
                                 </button>
                             @else
                                 <button type="button" class="btn-luxury-disabled" disabled>
-                                    <i class="fa-regular fa-clock me-2"></i>
-                                    <span>COMING SOON</span>
+                                    <i class="fa-solid fa-code me-2"></i>
+                                    <span>{{ $game['badge'] ?? 'COMING SOON' }}</span>
                                 </button>
                             @endif
                         </div>
