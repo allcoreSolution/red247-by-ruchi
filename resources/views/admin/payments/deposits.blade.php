@@ -43,6 +43,7 @@
                     <th>Player</th>
                     <th>Amount</th>
                     <th>UTR / Ref Number</th>
+                    <th>QR / Method</th>
                     <th>Payment Proof</th>
                     <th>Submitted At</th>
                     <th>Status</th>
@@ -63,6 +64,16 @@
                         </td>
                         <td>
                             <span class="badge bg-light text-dark border font-monospace px-2 py-1 fs-6">{{ $dep->utr_number }}</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 rounded-pill small">
+                                <i class="fa-solid fa-qrcode me-1"></i> {{ $dep->payment_method ?: 'UPI' }}
+                            </span>
+                            @if($dep->account_details)
+                                <div class="text-muted small mt-1 font-monospace" style="font-size: 0.68rem;">
+                                    {{ Str::limit($dep->account_details, 26) }}
+                                </div>
+                            @endif
                         </td>
                         <td>
                             @if($dep->screenshot_path)
@@ -114,7 +125,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="8" class="text-center py-5 text-muted">
+                        <td colspan="9" class="text-center py-5 text-muted">
                             <i class="fa-solid fa-inbox fs-1 d-block mb-2 text-secondary opacity-50"></i>
                             No deposits found for this filter.
                         </td>

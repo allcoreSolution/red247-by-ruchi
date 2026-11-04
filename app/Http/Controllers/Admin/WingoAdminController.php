@@ -44,11 +44,11 @@ class WingoAdminController extends Controller
             }
         }
 
-        // Recent 15 rounds
+        // Recent 50 rounds
         $recentRounds = WingoPeriod::where('game_type', $gameType)
             ->where('status', 'completed')
             ->orderBy('id', 'desc')
-            ->limit(15)
+            ->limit(50)
             ->get();
 
         return view('admin.wingo.index', [

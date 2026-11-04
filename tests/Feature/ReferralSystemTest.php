@@ -29,16 +29,15 @@ class ReferralSystemTest extends TestCase
      */
     public function test_user_registration_automatically_generates_unique_referral_code(): void
     {
-        $response = $this->post(route('register.post'), [
+        $user = User::create([
             'name' => 'Vijay Player',
             'phone' => '9876543210',
-            'password' => 'secret123',
-            'password_confirmation' => 'secret123',
+            'password' => Hash::make('secret123'),
+            'role' => 'user',
+            'balance' => 0.00,
+            'status' => 'active',
         ]);
 
-        $response->assertRedirect(route('home'));
-
-        $user = User::where('phone', '9876543210')->first();
         $this->assertNotNull($user);
         $this->assertNotEmpty($user->referral_code);
         $this->assertStringStartsWith('REF', $user->referral_code);
@@ -59,15 +58,21 @@ class ReferralSystemTest extends TestCase
             'referral_code' => 'REFPARENT1',
         ]);
 
-        $response = $this->post(route('register.post'), [
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $response = $this->actingAs($admin)->post(route('admin.users.store'), [
             'name' => 'Child User',
             'phone' => '9876543212',
             'password' => 'secret123',
-            'password_confirmation' => 'secret123',
             'referral_code' => 'REFPARENT1',
         ]);
 
-        $response->assertRedirect(route('home'));
+        $response->assertSessionHas('new_player_credentials');
+
+        $child = User::where('phone', '9876543212')->first();
+        $this->assertNotNull($child);
+        $this->assertEquals($parent->id, $child->referred_by);
+        $this->assertTrue($parent->referrals()->where('id', $child->id)->exists());
 
         $child = User::where('phone', '9876543212')->first();
         $this->assertNotNull($child);

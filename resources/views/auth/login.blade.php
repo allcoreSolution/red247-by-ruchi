@@ -87,8 +87,10 @@
                     </form>
 
                     <div class="text-center mt-4 pt-3 border-top">
-                        <span class="text-muted small">New to Lottery?</span>
-                        <a href="{{ route('register') }}" class="text-decoration-none fw-bold small text-primary ms-1">Create Player Account</a>
+                        <span class="text-muted small">Don't have an account?</span>
+                        <a href="{{ route('register') }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none fw-bold small text-success ms-1">
+                            <i class="fa-brands fa-whatsapp me-1"></i> Register on WhatsApp
+                        </a>
                     </div>
 
                     <!-- Discrete Link to Separate Admin Login -->

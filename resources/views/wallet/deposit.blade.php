@@ -19,26 +19,57 @@
 
                 <div class="card-body p-4 text-center">
                     
-                    <!-- QR Code Image Box -->
-                    <div class="p-3 bg-light rounded-4 d-inline-block border shadow-sm mb-2">
-                        <img src="{{ $setting->qr_code_url }}" alt="UPI QR Code" class="img-fluid rounded-3" style="max-height: 250px; width: auto;" />
+                    <!-- Choose Platform Section -->
+                    <div class="mb-3 text-start">
+                        <label class="form-label fw-bold text-dark small d-flex align-items-center justify-content-between mb-2">
+                            <span><i class="fa-solid fa-layer-group text-primary me-1"></i> 1. Choose Payment Platform:</span>
+                            <span class="badge bg-primary-subtle text-primary small px-2 py-1 rounded-pill" id="selectedPlatformBadge">
+                                {{ $paymentQrs->first()?->platform_name ?? 'Default UPI' }}
+                            </span>
+                        </label>
+
+                        @if($paymentQrs->isNotEmpty())
+                            <div class="d-flex flex-wrap gap-2 justify-content-center" id="platformPillsContainer">
+                                @foreach($paymentQrs as $idx => $qr)
+                                    <button type="button" 
+                                            class="btn btn-sm rounded-pill fw-semibold platform-btn px-3 py-2 d-flex align-items-center gap-2 {{ $idx === 0 ? 'btn-primary active shadow-sm' : 'btn-outline-secondary' }}" 
+                                            data-id="{{ $qr->id }}"
+                                            data-name="{{ $qr->platform_name }}"
+                                            data-qr="{{ $qr->qr_code_url }}"
+                                            data-upi="{{ $qr->upi_id ?: ($setting->upi_id ?? 'lottery@upi') }}"
+                                            data-payee="{{ $qr->upi_name ?: ($setting->business_name ?? $setting->upi_name ?? 'Lottery') }}"
+                                            onclick="selectPaymentPlatform(this)">
+                                        <i class="{{ $qr->icon_class }}"></i>
+                                        <span>{{ $qr->platform_name }}</span>
+                                    </button>
+                                @endforeach
+                            </div>
+                        @else
+                            <div class="d-flex flex-wrap gap-2 justify-content-center">
+                                <span class="badge bg-light text-dark border px-3 py-2 rounded-pill"><i class="fa-brands fa-google-pay text-primary me-1"></i> GPay</span>
+                                <span class="badge bg-light text-dark border px-3 py-2 rounded-pill"><i class="fa-solid fa-mobile-screen-button text-purple me-1"></i> PhonePe</span>
+                                <span class="badge bg-light text-dark border px-3 py-2 rounded-pill"><i class="fa-solid fa-wallet text-info me-1"></i> Paytm</span>
+                                <span class="badge bg-light text-dark border px-3 py-2 rounded-pill"><i class="fa-solid fa-building-columns text-success me-1"></i> BHIM</span>
+                            </div>
+                        @endif
                     </div>
 
-                    @if($setting->business_name || $setting->upi_name)
-                        <div class="small text-muted mb-3">
-                            <span class="badge bg-light text-dark border px-2 py-1">
-                                <i class="fa-solid fa-shield-halved text-success me-1"></i> Payee: <strong>{{ $setting->business_name ?? $setting->upi_name }}</strong>
-                            </span>
-                        </div>
-                    @else
-                        <div class="mb-2"></div>
-                    @endif
+                    <!-- QR Code Image Box -->
+                    <div class="p-3 bg-light rounded-4 d-inline-block border shadow-sm mb-2">
+                        <img id="activeQrImage" src="{{ $paymentQrs->first()?->qr_code_url ?? $setting->qr_code_url }}" alt="UPI QR Code" class="img-fluid rounded-3" style="max-height: 250px; width: auto;" />
+                    </div>
+
+                    <div class="small text-muted mb-3">
+                        <span class="badge bg-light text-dark border px-2 py-1">
+                            <i class="fa-solid fa-shield-halved text-success me-1"></i> Payee: <strong id="activePayeeText">{{ $paymentQrs->first()?->upi_name ?? ($setting->business_name ?? $setting->upi_name ?? 'Official Merchant') }}</strong>
+                        </span>
+                    </div>
 
                     <!-- UPI ID Display & Copy Button -->
                     <div class="bg-light p-3 rounded-3 border d-flex align-items-center justify-content-between mb-3">
                         <div class="text-start">
                             <div class="text-muted" style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase;">Official UPI ID</div>
-                            <div class="fw-bold font-monospace text-dark" id="upiIdText">{{ $setting->upi_id ?? 'lottery@upi' }}</div>
+                            <div class="fw-bold font-monospace text-dark" id="upiIdText">{{ $paymentQrs->first()?->upi_id ?? ($setting->upi_id ?? 'lottery@upi') }}</div>
                         </div>
                         <button class="btn btn-outline-primary btn-sm rounded-pill px-3" onclick="copyUpiId()" id="btnCopyUpi">
                             <i class="fa-regular fa-copy me-1"></i> Copy
@@ -146,6 +177,22 @@
                     <form method="POST" action="{{ route('wallet.deposit.submit') }}" enctype="multipart/form-data">
                         @csrf
 
+                        <!-- Hidden fields storing selected platform QR -->
+                        <input type="hidden" id="formPaymentQrId" name="payment_qr_id" value="{{ $paymentQrs->first()?->id }}">
+                        <input type="hidden" id="formPaymentPlatform" name="payment_platform" value="{{ $paymentQrs->first()?->platform_name ?? 'UPI' }}">
+
+                        <!-- Selected Platform Banner -->
+                        <div class="alert alert-light border border-primary-subtle d-flex align-items-center justify-content-between p-2 mb-3 rounded-3 small">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-primary px-2 py-1 rounded-pill"><i class="fa-solid fa-qrcode me-1"></i> Mode</span>
+                                <span class="text-muted">Selected QR:</span>
+                                <strong class="text-dark" id="formSelectedPlatformDisplay">{{ ($paymentQrs->first()?->platform_name ?? 'Default UPI') . ' QR' }}</strong>
+                            </div>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill">
+                                <i class="fa-solid fa-shield-halved me-1"></i> Verified
+                            </span>
+                        </div>
+
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label for="depositAmount" class="form-label fw-bold small text-muted">Amount Paid (₹) <span class="text-danger">*</span></label>
@@ -210,6 +257,7 @@
                                 <th>Date & Time</th>
                                 <th>Amount</th>
                                 <th>UTR Number</th>
+                                <th>QR Platform</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
@@ -219,6 +267,11 @@
                                     <td class="small">{{ $dep->created_at->timezone('Asia/Kolkata')->format('d M, h:i A') }}</td>
                                     <td class="fw-bold text-success font-monospace">+₹{{ number_format($dep->amount, 2) }}</td>
                                     <td class="font-monospace small text-muted">{{ $dep->utr_number }}</td>
+                                    <td>
+                                        <span class="badge bg-light text-primary border border-primary-subtle rounded-pill px-2 py-1 small">
+                                            <i class="fa-solid fa-qrcode me-1"></i> {{ $dep->payment_method ?? 'UPI' }}
+                                        </span>
+                                    </td>
                                     <td>
                                         @if($dep->status === 'approved')
                                             <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill">
@@ -237,7 +290,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="text-center py-4 text-muted small">
+                                    <td colspan="5" class="text-center py-4 text-muted small">
                                         No recent deposits found.
                                     </td>
                                 </tr>
@@ -255,6 +308,59 @@
 
 @section('scripts')
 <script>
+    function selectPaymentPlatform(btn) {
+        const id = btn.getAttribute('data-id');
+        const name = btn.getAttribute('data-name');
+        const qrUrl = btn.getAttribute('data-qr');
+        const upiId = btn.getAttribute('data-upi');
+        const payee = btn.getAttribute('data-payee');
+
+        // Update active button state
+        document.querySelectorAll('.platform-btn').forEach(b => {
+            b.classList.remove('btn-primary', 'active', 'shadow-sm');
+            b.classList.add('btn-outline-secondary');
+        });
+        btn.classList.remove('btn-outline-secondary');
+        btn.classList.add('btn-primary', 'active', 'shadow-sm');
+
+        // Update QR Preview, Payee, and UPI
+        const qrImg = document.getElementById('activeQrImage');
+        if (qrImg && qrUrl) {
+            qrImg.src = qrUrl;
+        }
+
+        const upiElem = document.getElementById('upiIdText');
+        if (upiElem && upiId) {
+            upiElem.textContent = upiId;
+        }
+
+        const payeeElem = document.getElementById('activePayeeText');
+        if (payeeElem && payee) {
+            payeeElem.textContent = payee;
+        }
+
+        const badgeElem = document.getElementById('selectedPlatformBadge');
+        if (badgeElem && name) {
+            badgeElem.textContent = name;
+        }
+
+        const formDisplay = document.getElementById('formSelectedPlatformDisplay');
+        if (formDisplay && name) {
+            formDisplay.textContent = name + ' QR';
+        }
+
+        // Set form hidden input values
+        const hiddenId = document.getElementById('formPaymentQrId');
+        if (hiddenId) {
+            hiddenId.value = id;
+        }
+
+        const hiddenPlatform = document.getElementById('formPaymentPlatform');
+        if (hiddenPlatform) {
+            hiddenPlatform.value = name;
+        }
+    }
+
     function copyUpiId() {
         const text = document.getElementById('upiIdText').innerText;
         navigator.clipboard.writeText(text).then(() => {

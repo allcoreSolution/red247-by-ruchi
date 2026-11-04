@@ -7,6 +7,7 @@ use App\Models\AdminSetting;
 use App\Models\HorseRaceBet;
 use App\Models\HorseRaceRound;
 use App\Services\HorseRacingEngine;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -63,11 +64,20 @@ class HorseRacingAdminController extends Controller
             ];
         }
 
-        // Recent completed rounds
-        $recentRounds = HorseRaceRound::where('status', 'completed')
-            ->orderBy('id', 'desc')
-            ->limit(15)
-            ->get();
+        // Recent completed rounds (up to 50) with optional round search or winner filter
+        $recentQuery = HorseRaceRound::where('status', 'completed')
+            ->orderBy('id', 'desc');
+
+        if ($request->filled('history_search')) {
+            $hSearch = trim((string) $request->history_search);
+            $recentQuery->where('round_id', 'like', "%{$hSearch}%");
+        }
+
+        if ($request->filled('history_winner') && is_numeric($request->history_winner)) {
+            $recentQuery->where('winner_horse_id', (int) $request->history_winner);
+        }
+
+        $recentRounds = $recentQuery->limit(50)->get();
 
         $setting = AdminSetting::current();
 
@@ -80,6 +90,8 @@ class HorseRacingAdminController extends Controller
             'totalPool' => $totalPool,
             'recentRounds' => $recentRounds,
             'setting' => $setting,
+            'historySearch' => $request->history_search ?? '',
+            'historyWinner' => $request->history_winner ?? '',
         ]);
     }
 
@@ -184,7 +196,7 @@ class HorseRacingAdminController extends Controller
     }
 
     /**
-     * View history of winning players and credited payouts.
+     * View history of winning players and credited payouts with Day and Date filters.
      */
     public function winners(Request $request): View
     {
@@ -193,28 +205,90 @@ class HorseRacingAdminController extends Controller
             ->orderBy('id', 'desc');
 
         if ($request->filled('search')) {
-            $search = trim($request->search);
+            $search = trim((string) $request->search);
             $query->where(function ($q) use ($search) {
                 $q->where('round_id', 'like', "%{$search}%")
                     ->orWhere('horse_name', 'like', "%{$search}%")
                     ->orWhere('bet_id', 'like', "%{$search}%")
                     ->orWhereHas('user', function ($uq) use ($search) {
                         $uq->where('name', 'like', "%{$search}%")
-                            ->orWhere('phone', 'like', "%{$search}%");
+                            ->orWhere('phone', 'like', "%{$search}%")
+                            ->orWhere('id', $search);
                     });
             });
         }
 
+        // Runner / Horse filter (1 to 6)
+        if ($request->filled('horse_id') && is_numeric($request->horse_id)) {
+            $query->where('horse_id', (int) $request->horse_id);
+        }
+
+        // Bet type filter (win, place, show)
+        if ($request->filled('bet_type')) {
+            $query->where('bet_type', $request->bet_type);
+        }
+
+        // Quick date filter presets (all, today, yesterday, last_7_days, this_month)
+        $quickFilter = (string) $request->query('quick_filter', '');
+        if ($quickFilter === 'today') {
+            $query->whereDate('created_at', Carbon::today());
+        } elseif ($quickFilter === 'yesterday') {
+            $query->whereDate('created_at', Carbon::yesterday());
+        } elseif ($quickFilter === 'last_7_days') {
+            $query->where('created_at', '>=', Carbon::now()->subDays(7)->startOfDay());
+        } elseif ($quickFilter === 'this_month') {
+            $query->where('created_at', '>=', Carbon::now()->startOfMonth());
+        }
+
+        // Specific single day filter
+        if ($request->filled('date')) {
+            $query->whereDate('created_at', $request->date);
+        }
+
+        // Date range filter
+        if ($request->filled('date_from')) {
+            $query->whereDate('created_at', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('created_at', '<=', $request->date_to);
+        }
+
+        // Aggregated statistics for the filtered query
         $totalWinners = (clone $query)->count();
         $totalPayout = (float) (clone $query)->sum('payout_amount');
+        $totalWagered = (float) (clone $query)->sum('bet_amount');
+        $totalNetProfit = (float) (clone $query)->sum('net_profit');
 
-        $winners = $query->paginate(25)->withQueryString();
+        // Today specific stats
+        $todayWinners = HorseRaceBet::where('status', 'won')->whereDate('created_at', Carbon::today())->count();
+        $todayPayout = (float) HorseRaceBet::where('status', 'won')->whereDate('created_at', Carbon::today())->sum('payout_amount');
+
+        // All-time totals for reference
+        $allTimeWinners = HorseRaceBet::where('status', 'won')->count();
+        $allTimePayout = (float) HorseRaceBet::where('status', 'won')->sum('payout_amount');
+
+        $perPage = in_array((int) $request->input('per_page'), [25, 50, 100], true) ? (int) $request->input('per_page') : 25;
+        $winners = $query->paginate($perPage)->withQueryString();
 
         return view('admin.horse_racing.winners', [
             'winners' => $winners,
             'totalWinners' => $totalWinners,
             'totalPayout' => $totalPayout,
+            'totalWagered' => $totalWagered,
+            'totalNetProfit' => $totalNetProfit,
+            'todayWinners' => $todayWinners,
+            'todayPayout' => $todayPayout,
+            'allTimeWinners' => $allTimeWinners,
+            'allTimePayout' => $allTimePayout,
             'search' => $request->search ?? '',
+            'date' => $request->date ?? '',
+            'date_from' => $request->date_from ?? '',
+            'date_to' => $request->date_to ?? '',
+            'quick_filter' => $quickFilter,
+            'quickFilter' => $quickFilter,
+            'horse_id' => $request->horse_id ?? '',
+            'bet_type' => $request->bet_type ?? '',
+            'per_page' => $perPage,
         ]);
     }
 }

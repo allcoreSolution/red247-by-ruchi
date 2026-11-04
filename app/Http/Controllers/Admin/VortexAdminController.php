@@ -57,7 +57,7 @@ class VortexAdminController extends Controller
             });
         }
 
-        $recentGames = $query->paginate(20)->withQueryString();
+        $recentGames = $query->paginate(50)->withQueryString();
 
         return view('admin.vortex.index', [
             'setting' => $setting,

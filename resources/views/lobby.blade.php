@@ -587,8 +587,8 @@
                             <i class="fa-solid fa-plus-circle me-1"></i> Deposit Balance
                         </a>
                     @else
-                        <a href="{{ route('register') }}" class="btn btn-warning rounded-pill px-4 py-2 fw-bold text-dark shadow-sm">
-                            <i class="fa-solid fa-user-plus me-1"></i> Register Free
+                        <a href="{{ route('register') }}" class="btn btn-success rounded-pill px-4 py-2 fw-bold text-white shadow-sm" style="background: #25D366; border: none;" target="_blank" rel="noopener noreferrer">
+                            <i class="fa-brands fa-whatsapp me-1"></i> Register on WhatsApp
                         </a>
                     @endauth
                 </div>

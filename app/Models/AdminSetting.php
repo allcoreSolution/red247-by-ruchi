@@ -294,4 +294,36 @@ class AdminSetting extends Model
     {
         return $this->business_name ?: ($this->upi_name ?: $this->site_name);
     }
+
+    /**
+     * Get clean 12-digit Indian formatted phone number for WhatsApp URLs.
+     */
+    public function getFormattedWhatsappNumberAttribute(): string
+    {
+        $rawWa = $this->support_whatsapp ?: '9026217223';
+        $supportWa = preg_replace('/[^0-9]/', '', (string) $rawWa);
+        if (str_starts_with($supportWa, '0') && strlen($supportWa) === 11) {
+            $supportWa = substr($supportWa, 1);
+        }
+        if (strlen($supportWa) === 10) {
+            $supportWa = '91'.$supportWa;
+        }
+
+        return $supportWa ?: '919026217223';
+    }
+
+    /**
+     * Generate pre-filled WhatsApp Registration URL for players.
+     */
+    public function getRegistrationWhatsappUrl(?string $referralCode = null): string
+    {
+        $siteName = $this->site_name ?? 'red247.online';
+        $message = "Hello Admin, I want to create a new player account on {$siteName}.";
+        if (! empty($referralCode)) {
+            $message .= ' My Referral Code is: '.trim($referralCode).'.';
+        }
+        $message .= ' Please register my account and provide login credentials.';
+
+        return 'https://wa.me/'.$this->formatted_whatsapp_number.'?text='.rawurlencode($message);
+    }
 }

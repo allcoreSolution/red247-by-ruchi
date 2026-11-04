@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdminSetting;
+use App\Models\PaymentQr;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\ReferralService;
@@ -18,8 +19,100 @@ class PaymentController extends Controller
     public function settings()
     {
         $setting = AdminSetting::current();
+        $paymentQrs = PaymentQr::orderBy('display_order')->orderBy('id', 'asc')->get();
 
-        return view('admin.payments.settings', ['setting' => $setting]);
+        return view('admin.payments.settings', [
+            'setting' => $setting,
+            'paymentQrs' => $paymentQrs,
+        ]);
+    }
+
+    public function storeQr(Request $request)
+    {
+        $request->validate([
+            'platform' => ['required', 'string', 'in:gpay,phonepe,paytm,bhim,navi,other'],
+            'custom_platform_name' => ['nullable', 'required_if:platform,other', 'string', 'max:100'],
+            'upi_id' => ['nullable', 'string', 'max:150'],
+            'upi_name' => ['nullable', 'string', 'max:150'],
+            'qr_code' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:4096'],
+        ], [
+            'custom_platform_name.required_if' => 'Please enter the custom platform name for this QR code.',
+            'qr_code.required' => 'Please select a QR code image to upload.',
+            'qr_code.image' => 'The uploaded file must be an image (PNG, JPG, WEBP).',
+            'qr_code.max' => 'QR image size must not exceed 4MB.',
+        ]);
+
+        $platform = $request->input('platform');
+        $platformName = match ($platform) {
+            'gpay' => 'Google Pay',
+            'phonepe' => 'PhonePe',
+            'paytm' => 'Paytm',
+            'bhim' => 'BHIM UPI',
+            'navi' => 'Navi UPI',
+            'other' => trim((string) $request->input('custom_platform_name')),
+            default => ucfirst($platform),
+        };
+
+        $file = $request->file('qr_code');
+        $extension = $file->getClientOriginalExtension() ?: 'png';
+        $filename = 'platform_qr_'.strtolower($platform).'_'.time().'_'.uniqid().'.'.$extension;
+
+        // 1. Direct Public upload
+        $publicUploadDir = public_path('uploads/qr');
+        if (! file_exists($publicUploadDir)) {
+            mkdir($publicUploadDir, 0755, true);
+        }
+        $file->move($publicUploadDir, $filename);
+
+        // 2. Dual redundancy: copy to storage/app/public/qr
+        $storageDir = storage_path('app/public/qr');
+        if (! file_exists($storageDir)) {
+            mkdir($storageDir, 0755, true);
+        }
+        @copy($publicUploadDir.DIRECTORY_SEPARATOR.$filename, $storageDir.DIRECTORY_SEPARATOR.$filename);
+
+        PaymentQr::create([
+            'platform' => $platform,
+            'platform_name' => $platformName,
+            'upi_id' => $request->input('upi_id'),
+            'upi_name' => $request->input('upi_name'),
+            'qr_code_path' => 'uploads/qr/'.$filename,
+            'is_active' => true,
+            'display_order' => PaymentQr::count(),
+        ]);
+
+        return redirect()->route('admin.payments.settings')
+            ->with('success', "{$platformName} QR code uploaded and activated successfully!");
+    }
+
+    public function toggleQr(int $id)
+    {
+        $qr = PaymentQr::findOrFail($id);
+        $qr->is_active = ! $qr->is_active;
+        $qr->save();
+
+        $statusText = $qr->is_active ? 'activated' : 'deactivated';
+
+        return redirect()->route('admin.payments.settings')
+            ->with('success', "{$qr->platform_name} QR code has been {$statusText}.");
+    }
+
+    public function deleteQr(int $id)
+    {
+        $qr = PaymentQr::findOrFail($id);
+        $platformName = $qr->platform_name;
+
+        if ($qr->qr_code_path) {
+            $oldBase = basename($qr->qr_code_path);
+            @unlink(public_path('uploads/qr/'.$oldBase));
+            @unlink(storage_path('app/public/qr/'.$oldBase));
+            @unlink(public_path('storage/qr/'.$oldBase));
+        }
+
+        $qr->delete();
+
+        return redirect()->route('admin.payments.settings')
+            ->with('success', "{$platformName} QR code has been permanently deleted.");
     }
 
     public function updateSettings(Request $request)

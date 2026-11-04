@@ -434,17 +434,20 @@
 
 <!-- Recent Completed Rounds -->
 <div class="card border-0 shadow-sm rounded-4">
-    <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
-        <h5 class="fw-bold mb-1 text-dark">
-            <i class="fa-solid fa-clock-rotate-left text-success me-2"></i> Recent Completed Rounds History
-        </h5>
-        <p class="text-muted small mb-0">Audit log of dealt hands, cards, and declared winners.</p>
+    <div class="card-header bg-white border-0 pt-4 px-4 pb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h5 class="fw-bold mb-1 text-dark">
+                <i class="fa-solid fa-clock-rotate-left text-success me-2"></i> Recent Completed Rounds History
+            </h5>
+            <p class="text-muted small mb-0">Audit log of dealt hands, cards, and declared winners.</p>
+        </div>
+        <span class="badge bg-secondary rounded-pill">Last {{ $recentRounds->count() }} Rounds</span>
     </div>
 
     <div class="card-body p-4">
-        <div class="table-responsive">
+        <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
             <table class="table table-hover align-middle mb-0">
-                <thead class="table-light small">
+                <thead class="table-light small sticky-top">
                     <tr>
                         <th>Round ID</th>
                         <th>Winner</th>
@@ -508,14 +511,50 @@
 </div>
 
 <script>
-    // Live countdown updater
-    let adminRemaining = {{ (int) $roundData['remaining_seconds'] }};
-    setInterval(() => {
-        if (adminRemaining > 0) {
-            adminRemaining--;
-            const el = document.getElementById('adminTimerDisplay');
-            if (el) el.innerText = `${adminRemaining}s`;
+    (function() {
+        let currentRoundId = "{{ $round->round_id }}";
+        let adminRemaining = {{ (int) $roundData['remaining_seconds'] }};
+        const el = document.getElementById('adminTimerDisplay');
+        let isSyncing = false;
+
+        const intervalId = setInterval(() => {
+            if (adminRemaining > 0) {
+                adminRemaining--;
+                if (el) el.innerText = `${adminRemaining}s`;
+            } else {
+                if (el) el.innerHTML = '<span class="text-danger fs-3"><i class="fa-solid fa-spinner fa-spin me-1"></i> Dealing</span>';
+                syncWithServer();
+            }
+        }, 1000);
+
+        async function syncWithServer() {
+            if (isSyncing) return;
+            isSyncing = true;
+            try {
+                const res = await fetch("{{ route('api.teen-patti.status') }}");
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.success) {
+                    if (data.round_id && data.round_id !== currentRoundId) {
+                        clearInterval(intervalId);
+                        window.location.reload();
+                        return;
+                    }
+                    if (typeof data.remaining_seconds === 'number') {
+                        adminRemaining = Math.max(0, parseInt(data.remaining_seconds));
+                        if (el && adminRemaining > 0) {
+                            el.innerText = `${adminRemaining}s`;
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error("Teen Patti admin sync error:", err);
+            } finally {
+                isSyncing = false;
+            }
         }
-    }, 1000);
+
+        setInterval(syncWithServer, 5000);
+    })();
 </script>
 @endsection

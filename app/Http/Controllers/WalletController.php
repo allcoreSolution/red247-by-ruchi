@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AdminSetting;
+use App\Models\PaymentQr;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -15,6 +16,7 @@ class WalletController extends Controller
     {
         $user = Auth::user();
         $setting = AdminSetting::current();
+        $paymentQrs = PaymentQr::where('is_active', true)->orderBy('display_order')->orderBy('id', 'asc')->get();
         $recentDeposits = Transaction::where('user_id', $user->id)
             ->where('type', 'deposit')
             ->orderBy('id', 'desc')
@@ -24,6 +26,7 @@ class WalletController extends Controller
         return view('wallet.deposit', [
             'user' => $user,
             'setting' => $setting,
+            'paymentQrs' => $paymentQrs,
             'recentDeposits' => $recentDeposits,
         ]);
     }
@@ -36,6 +39,8 @@ class WalletController extends Controller
             'amount' => ['required', 'numeric', 'min:'.$setting->min_deposit, 'max:'.$setting->max_deposit],
             'utr_number' => ['required', 'string', 'min:8', 'max:30', 'unique:transactions,utr_number'],
             'screenshot' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096'],
+            'payment_qr_id' => ['nullable', 'integer'],
+            'payment_platform' => ['nullable', 'string', 'max:100'],
         ], [
             'amount.min' => "Minimum deposit amount is ₹{$setting->min_deposit}.",
             'amount.max' => "Maximum deposit amount is ₹{$setting->max_deposit}.",
@@ -44,6 +49,23 @@ class WalletController extends Controller
         ]);
 
         $user = Auth::user();
+
+        // Determine payment platform / method and QR details
+        $paymentMethod = 'UPI';
+        $accountDetails = null;
+
+        if (! empty($validated['payment_qr_id'])) {
+            $qr = PaymentQr::find($validated['payment_qr_id']);
+            if ($qr) {
+                $paymentMethod = $qr->platform_name.' QR';
+                $upi = $qr->upi_id ?: ($setting->upi_id ?? 'N/A');
+                $payee = $qr->upi_name ?: ($setting->upi_name ?? 'N/A');
+                $accountDetails = "Platform QR: {$qr->platform_name} | Payee: {$payee} | UPI: {$upi}";
+            }
+        } elseif (! empty($validated['payment_platform'])) {
+            $paymentMethod = trim($validated['payment_platform']).' QR';
+            $accountDetails = "Platform: {$paymentMethod}";
+        }
 
         // 1. Direct Public upload (Guaranteed 100% to work on any live shared hosting/cPanel without symlink)
         $file = $request->file('screenshot');
@@ -73,12 +95,13 @@ class WalletController extends Controller
             'balance_after' => $user->balance,
             'utr_number' => $validated['utr_number'],
             'screenshot_path' => $savedPath,
-            'payment_method' => 'UPI',
+            'payment_method' => $paymentMethod,
+            'account_details' => $accountDetails,
             'status' => 'pending',
             'admin_notes' => 'Awaiting admin verification.',
         ]);
 
-        return redirect()->route('wallet.deposit')->with('success', 'Deposit request of ₹'.number_format($validated['amount'], 2).' submitted successfully! Admin will verify and credit your balance shortly.');
+        return redirect()->route('wallet.deposit')->with('success', 'Deposit request of ₹'.number_format($validated['amount'], 2).' via '.$paymentMethod.' submitted successfully! Admin will verify and credit your balance shortly.');
     }
 
     public function withdrawPage()

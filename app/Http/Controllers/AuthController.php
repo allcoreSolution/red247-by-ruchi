@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AdminSetting;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -121,46 +122,18 @@ class AuthController extends Controller
             return redirect()->route('home');
         }
 
+        $setting = AdminSetting::current();
         $referralCode = strtoupper(trim((string) $request->query('ref', '')));
 
-        return view('auth.register', [
-            'referralCode' => $referralCode,
-        ]);
+        return redirect()->away($setting->getRegistrationWhatsappUrl($referralCode));
     }
 
     public function register(Request $request)
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'phone' => ['required', 'digits:10', 'unique:users,phone'],
-            'password' => ['required', 'string', 'min:6', 'confirmed'],
-            'referral_code' => ['nullable', 'string', 'max:20'],
-        ]);
+        $setting = AdminSetting::current();
+        $referralCode = strtoupper(trim((string) $request->input('referral_code', '')));
 
-        $parentUserId = null;
-        if (! empty($validated['referral_code'])) {
-            $inputCode = strtoupper(trim($validated['referral_code']));
-            $parent = User::where('referral_code', $inputCode)->first();
-            if ($parent) {
-                $parentUserId = $parent->id;
-            } else {
-                return back()->withErrors(['referral_code' => 'Invalid Referral Code. Please check the code or leave it blank.'])->withInput();
-            }
-        }
-
-        $user = User::create([
-            'name' => $validated['name'],
-            'phone' => $validated['phone'],
-            'password' => Hash::make($validated['password']),
-            'role' => 'user',
-            'balance' => 0.00,
-            'status' => 'active',
-            'referred_by' => $parentUserId,
-        ]);
-
-        Auth::login($user);
-
-        return redirect()->route('home')->with('success', 'Registration successful! Welcome to red247.online.');
+        return redirect()->away($setting->getRegistrationWhatsappUrl($referralCode));
     }
 
     public function logout(Request $request)

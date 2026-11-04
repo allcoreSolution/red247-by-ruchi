@@ -364,7 +364,7 @@
                     </a>
                 @endif
                 @if(Auth::user()->hasPermission('game_horse_racing'))
-                    <a href="{{ route('admin.horse-racing.index') }}" class="sidebar-link {{ request()->routeIs('admin.horse-racing.*') ? 'active' : '' }}">
+                    <a href="{{ route('admin.horse-racing.index') }}" class="sidebar-link {{ request()->routeIs('admin.horse-racing.index') ? 'active' : '' }}">
                         <i class="fa-solid fa-horse-head text-warning"></i>
                         <span>horse racing</span>
                     </a>

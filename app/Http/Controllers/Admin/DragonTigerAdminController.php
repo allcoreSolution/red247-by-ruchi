@@ -31,10 +31,10 @@ class DragonTigerAdminController extends Controller
         // Calculate real-time house exposure & risk
         $exposure = $this->calculateExposure($round);
 
-        // Recent completed rounds
+        // Recent completed rounds (up to 50)
         $recentRounds = DragonTigerRound::where('status', 'completed')
             ->orderBy('id', 'desc')
-            ->limit(20)
+            ->limit(50)
             ->get();
 
         $setting = AdminSetting::current();

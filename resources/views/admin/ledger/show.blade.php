@@ -414,10 +414,10 @@
                                     <i class="fa-solid {{ $badgeInfo['icon'] }} me-1"></i> {{ $badgeInfo['label'] }}
                                 </span>
 
-                                <!-- If Deposit: show payment method -->
-                                @if($t->type === 'deposit' && $t->payment_method)
-                                    <span class="badge bg-light text-success border border-success-subtle font-monospace" style="font-size: 0.68rem;">
-                                        MODE: {{ strtoupper($t->payment_method) }}
+                                <!-- If Deposit: show payment method & QR Platform -->
+                                @if($t->type === 'deposit')
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle fw-bold" style="font-size: 0.68rem;">
+                                        <i class="fa-solid fa-qrcode me-1"></i> QR: {{ $t->payment_method ?: 'UPI' }}
                                     </span>
                                 @endif
 
@@ -446,6 +446,13 @@
                             <div class="small text-dark fw-semibold">
                                 {{ $t->admin_notes ?: 'Account transaction processed.' }}
                             </div>
+
+                            <!-- If Deposit: show Platform QR details if recorded -->
+                            @if($t->type === 'deposit' && $t->account_details)
+                                <div class="text-muted small mt-1 font-monospace" style="font-size: 0.72rem;">
+                                    <i class="fa-solid fa-circle-info text-success me-1"></i> {{ $t->account_details }}
+                                </div>
+                            @endif
 
                             <!-- If Withdrawal: show Bank details if present -->
                             @if($t->type === 'withdrawal' && ($t->account_details || $t->account_number || $t->account_holder_name))

@@ -32,10 +32,10 @@ class AviatorAdminController extends Controller
         $totalCashedOut = (float) $activeBets->where('status', 'cashed_out')->sum('win_amount');
         $pendingExposure = (float) $activeBets->where('status', 'pending')->sum('amount');
 
-        // Recent completed rounds
+        // Recent completed rounds (up to 50)
         $recentRounds = AviatorRound::where('status', 'completed')
             ->orderBy('id', 'desc')
-            ->limit(15)
+            ->limit(50)
             ->get();
 
         $setting = AdminSetting::current();

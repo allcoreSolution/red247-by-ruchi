@@ -582,19 +582,19 @@
         </div>
     </div>
 
-    <!-- Recent 15 Completed Rounds History -->
+    <!-- Recent Completed Rounds History -->
     <div class="col-lg-6">
         <div class="card border-0 shadow-sm rounded-4 h-100">
             <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center justify-content-between">
                 <h5 class="fw-bold text-dark mb-0">
-                    <i class="fa-solid fa-clock-rotate-left text-secondary me-2"></i> Recent 15 Completed Rounds
+                    <i class="fa-solid fa-clock-rotate-left text-secondary me-2"></i> Recent {{ $recentRounds->count() }} Completed Rounds
                 </h5>
                 <span class="badge bg-light text-dark border">WinGo {{ $gameType }}</span>
             </div>
             <div class="card-body p-0">
-                <div class="table-responsive" style="max-height: 380px;">
+                <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
                     <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
+                        <thead class="table-light sticky-top">
                             <tr>
                                 <th class="ps-3">Period</th>
                                 <th class="text-center">Winner</th>

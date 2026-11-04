@@ -30,10 +30,10 @@ class AndarBaharAdminController extends Controller
         // Calculate real-time house exposure & risk
         $exposure = AndarBaharEngine::calculateExposure($round);
 
-        // Recent completed rounds
+        // Recent completed rounds (up to 50)
         $recentRounds = AndarBaharRound::where('status', 'completed')
             ->orderBy('id', 'desc')
-            ->limit(15)
+            ->limit(50)
             ->get();
 
         $setting = AdminSetting::current();

@@ -273,17 +273,20 @@
 
 <!-- Recent Completed Rounds -->
 <div class="card border-0 shadow-sm rounded-4">
-    <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
-        <h5 class="fw-bold text-dark mb-0">
-            <i class="fa-solid fa-clock-rotate-left text-info me-2"></i> Recent Completed Aviator Rounds
-        </h5>
-        <p class="text-muted small mb-0">Historical log of past crash multipliers.</p>
+    <div class="card-header bg-white border-0 pt-4 px-4 pb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h5 class="fw-bold text-dark mb-0">
+                <i class="fa-solid fa-clock-rotate-left text-info me-2"></i> Recent Completed Aviator Rounds
+            </h5>
+            <p class="text-muted small mb-0">Historical log of past crash multipliers.</p>
+        </div>
+        <span class="badge bg-secondary rounded-pill">Last {{ $recentRounds->count() }} Rounds</span>
     </div>
 
     <div class="card-body p-4">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead class="table-light">
+        <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light sticky-top">
                     <tr>
                         <th>Round ID</th>
                         <th>Crash Point</th>

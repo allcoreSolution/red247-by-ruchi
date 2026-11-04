@@ -8,13 +8,13 @@
         <h2 class="fw-bold text-dark mb-1">
             <i class="fa-solid fa-horse-head text-warning me-2"></i> Horse Racing Derby Live Control Hub
         </h2>
-        <p class="text-muted small mb-0">Synchronized race sprint monitor, runner liability analysis, 1-click manual winner lock & risk protection.</p>
+        <p class="text-muted small mb-0">Synchronized race sprint monitor, runner liability analysis, 1-click manual winner lock, live bets feed & 50-round history.</p>
     </div>
     <div class="d-flex gap-2">
         <a href="{{ route('admin.horse-racing.winners') }}" class="btn btn-outline-primary rounded-pill px-3 fw-bold">
-            <i class="fa-solid fa-trophy me-1"></i> Winners Report
+            <i class="fa-solid fa-trophy me-1"></i> Winners Report (Day-wise)
         </a>
-        <a href="{{ route('horse-racing.index') }}" target="_blank" class="btn btn-warning text-dark fw-bold rounded-pill px-3">
+        <a href="{{ route('horse-racing.index') }}" target="_blank" class="btn btn-warning text-dark fw-bold rounded-pill px-3 shadow-sm">
             <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Open Player Turf
         </a>
     </div>
@@ -52,15 +52,15 @@
         <div class="card border-0 shadow-sm rounded-4 h-100">
             <div class="card-header bg-white border-0 pt-4 px-4 pb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-warning text-dark px-3 py-2 fs-6 fw-bold">1000m SPRINT</span>
+                    <span class="badge bg-warning text-dark px-3 py-2 fs-6 fw-bold">1000m DERBY SPRINT</span>
                     <span class="badge bg-light text-dark border px-3 py-2 fs-6 font-monospace">
                         Round #{{ $round->round_id }}
                     </span>
                 </div>
                 <div>
                     @if($roundData['is_locked'] || $round->status === 'racing')
-                        <span class="badge bg-danger px-3 py-2 fs-6">
-                            <i class="fa-solid fa-flag-checkered me-1"></i> Racing Sprint Active
+                        <span class="badge bg-danger px-3 py-2 fs-6 animate-pulse">
+                            <i class="fa-solid fa-flag-checkered me-1"></i> Visual Sprint Active
                         </span>
                     @else
                         <span class="badge bg-success px-3 py-2 fs-6">
@@ -122,9 +122,10 @@
                     @php
                         $targetLockedWinner = $round->manual_winner_id ?? $setting->horse_racing_manual_winner;
                     @endphp
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="text-warning fw-bold small text-uppercase">
-                            <i class="fa-solid fa-bullseye me-1"></i> 1-Click Forced Winner (Next 1st Place):
+                    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                        <div class="text-warning fw-bold small text-uppercase d-flex align-items-center gap-1">
+                            <i class="fa-solid fa-bullseye"></i>
+                            <span>1-Click Forced Winner (Crosses Finish Line 1st):</span>
                         </div>
                         @if($targetLockedWinner !== null)
                             <form method="POST" action="{{ route('admin.horse-racing.clear-manual') }}">
@@ -176,7 +177,7 @@
         </div>
     </div>
 
-    <!-- Game Settings Card -->
+    <!-- Game Settings & Risk Control Parameters Card -->
     <div class="col-lg-5">
         <div class="card border-0 shadow-sm rounded-4 h-100">
             <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
@@ -191,25 +192,25 @@
                         <label class="form-label small fw-bold text-muted">Risk Control Mode</label>
                         <select name="horse_racing_control_mode" class="form-select fw-bold">
                             <option value="fair" {{ $setting->horse_racing_control_mode === 'fair' ? 'selected' : '' }}>
-                                🎲 100% Fair Mode (Weighted by Runner Odds)
+                                🎲 100% Fair Mode (Natural Physics & Odds Weighted)
                             </option>
                             <option value="admin_profit" {{ $setting->horse_racing_control_mode === 'admin_profit' ? 'selected' : '' }}>
-                                🛡️ Admin Profit Protection (Least House Liability)
+                                🛡️ Admin Profit Mode (Lowest House Payout Wins)
                             </option>
                             <option value="manual" {{ $setting->horse_racing_control_mode === 'manual' ? 'selected' : '' }}>
-                                🎯 Manual Override (Always use Admin Selected Runner)
+                                🎯 Manual Control (Strictly Follow Forced Runner)
                             </option>
                         </select>
-                        <div class="form-text small">Least House Liability mode picks the runner with minimum user payouts.</div>
+                        <div class="form-text small">Admin Profit mode automatically inspects live bets and guarantees minimum house liability.</div>
                     </div>
 
                     <div class="row g-3 mb-3">
                         <div class="col-6">
-                            <label class="form-label small fw-bold text-muted">Min Bet per Spot (₹)</label>
+                            <label class="form-label small fw-bold text-muted">Min Bet per Wager (₹)</label>
                             <input type="number" step="0.01" name="horse_racing_min_bet" class="form-control" value="{{ old('horse_racing_min_bet', $setting->horse_racing_min_bet ?? 10.00) }}" required>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small fw-bold text-muted">Max Bet per Spot (₹)</label>
+                            <label class="form-label small fw-bold text-muted">Max Bet per Wager (₹)</label>
                             <input type="number" step="0.01" name="horse_racing_max_bet" class="form-control" value="{{ old('horse_racing_max_bet', $setting->horse_racing_max_bet ?? 25000.00) }}" required>
                         </div>
                     </div>
@@ -220,8 +221,8 @@
                         <div class="form-text small">Default: 60s (45s betting + 15s visual sprint).</div>
                     </div>
 
-                    <button type="submit" class="btn btn-primary fw-bold w-100 py-2 rounded-3">
-                        <i class="fa-solid fa-floppy-disk me-1"></i> Save Horse Racing Settings
+                    <button type="submit" class="btn btn-primary fw-bold w-100 py-2 rounded-pill shadow-sm" style="background: #0077b6; border: none;">
+                        <i class="fa-solid fa-floppy-disk me-1"></i> Save Parameters & Apply Mode
                     </button>
                 </form>
             </div>
@@ -238,7 +239,7 @@
             </h5>
             <p class="text-muted small mb-0">Projected payouts & house profit/loss for all 6 runners if they finish in 1st place.</p>
         </div>
-        <span class="badge bg-light text-muted border px-3 py-2">
+        <span class="badge bg-light text-muted border px-3 py-2 font-monospace">
             Active Pool: ₹{{ number_format($totalPool, 2) }}
         </span>
     </div>
@@ -304,43 +305,52 @@
     <!-- Active Bets Feed -->
     <div class="col-lg-6">
         <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-header bg-white border-0 pt-4 px-4 pb-0 d-flex justify-content-between align-items-center">
+            <div class="card-header bg-white border-0 pt-4 px-4 pb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <h5 class="fw-bold text-dark mb-0">
                     <i class="fa-solid fa-list-check text-primary me-2"></i> Current Round Wagers
                 </h5>
-                <span class="badge bg-primary rounded-pill">{{ $activeBets->count() }} Bets</span>
+                <span class="badge bg-primary rounded-pill px-3 py-1">{{ $activeBets->count() }} Live Bets</span>
             </div>
             <div class="card-body p-4">
                 @if($activeBets->isEmpty())
-                    <div class="text-center py-4 text-muted">
-                        <i class="fa-solid fa-ticket-simple fs-1 text-muted opacity-50 mb-2"></i>
-                        <p class="mb-0 small">No wagers placed yet for Round #{{ $round->round_id }}.</p>
+                    <div class="text-center py-5 text-muted">
+                        <i class="fa-solid fa-ticket-simple fs-1 text-muted opacity-50 mb-2 d-block"></i>
+                        <h6 class="fw-bold text-dark">No Active Bets Placed</h6>
+                        <p class="mb-0 small text-muted">Wagers placed by players for Round #{{ $round->round_id }} will show here in real-time.</p>
                     </div>
                 @else
-                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                    <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
                         <table class="table table-sm table-hover align-middle mb-0">
-                            <thead class="table-light">
+                            <thead class="table-light sticky-top">
                                 <tr>
                                     <th>Player</th>
-                                    <th>Selection</th>
-                                    <th class="text-end">Amount</th>
+                                    <th>Runner / Bet</th>
+                                    <th class="text-end">Stake</th>
                                     <th class="text-center">Odds</th>
-                                    <th class="text-end">Payout</th>
+                                    <th class="text-end">Projected Payout</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach($activeBets as $b)
                                     <tr>
                                         <td>
-                                            <div class="fw-bold small">{{ $b->user->name ?? 'User #'.$b->user_id }}</div>
-                                            <div class="text-muted" style="font-size: 0.75rem;">{{ $b->user->phone ?? '' }}</div>
+                                            @if($b->user)
+                                                <div class="fw-bold small">
+                                                    <a href="{{ route('admin.ledger.show', $b->user->id) }}" class="text-decoration-none text-dark hover-primary">
+                                                        {{ $b->user->name }}
+                                                    </a>
+                                                </div>
+                                                <div class="text-muted font-monospace" style="font-size: 0.72rem;">{{ $b->user->phone ?? '' }}</div>
+                                            @else
+                                                <span class="text-muted small">User #{{ $b->user_id }}</span>
+                                            @endif
                                         </td>
                                         <td>
-                                            <span class="badge bg-dark font-monospace text-uppercase">{{ $b->bet_type }}</span>
-                                            <span class="small fw-bold">#{{ $b->horse_id }} {{ $b->horse_name }}</span>
+                                            <span class="badge bg-dark font-monospace text-uppercase" style="font-size: 0.7rem;">{{ $b->bet_type }}</span>
+                                            <span class="small fw-bold ms-1">#{{ $b->horse_id }} {{ $b->horse_name }}</span>
                                         </td>
                                         <td class="text-end font-monospace small">₹{{ number_format((float)$b->bet_amount, 2) }}</td>
-                                        <td class="text-center font-monospace small">{{ $b->odds }}x</td>
+                                        <td class="text-center font-monospace small fw-bold text-primary">{{ $b->odds }}x</td>
                                         <td class="text-end font-monospace text-success fw-bold small">₹{{ number_format((float)$b->bet_amount * (float)$b->odds, 2) }}</td>
                                     </tr>
                                 @endforeach
@@ -352,45 +362,87 @@
         </div>
     </div>
 
-    <!-- Recent Races History -->
+    <!-- Recent Races History (50 Rounds) -->
     <div class="col-lg-6">
         <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-header bg-white border-0 pt-4 px-4 pb-0 d-flex justify-content-between align-items-center">
-                <h5 class="fw-bold text-dark mb-0">
-                    <i class="fa-solid fa-history text-secondary me-2"></i> Recent Completed Races
-                </h5>
-                <span class="badge bg-secondary rounded-pill">Last 15</span>
+            <div class="card-header bg-white border-0 pt-4 px-4 pb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <h5 class="fw-bold text-dark mb-0">
+                        <i class="fa-solid fa-clock-rotate-left text-secondary me-2"></i> Recent Completed Rounds
+                    </h5>
+                    <div class="small text-muted">Recent 50 completed derby race results & profit margin</div>
+                </div>
+                <span class="badge bg-secondary rounded-pill px-3 py-1">{{ $recentRounds->count() }} Races</span>
             </div>
             <div class="card-body p-4">
+                <!-- Search & Filter Form for History -->
+                <form method="GET" action="{{ route('admin.horse-racing.index') }}" class="row g-2 mb-3">
+                    <div class="col-sm-6">
+                        <input type="text" name="history_search" class="form-control form-control-sm rounded-pill" placeholder="Filter by Round ID..." value="{{ $historySearch }}">
+                    </div>
+                    <div class="col-sm-4">
+                        <select name="history_winner" class="form-select form-select-sm rounded-pill">
+                            <option value="">-- All Winners --</option>
+                            <option value="1" {{ (string)$historyWinner === '1' ? 'selected' : '' }}>Runner #1 Winner</option>
+                            <option value="2" {{ (string)$historyWinner === '2' ? 'selected' : '' }}>Runner #2 Winner</option>
+                            <option value="3" {{ (string)$historyWinner === '3' ? 'selected' : '' }}>Runner #3 Winner</option>
+                            <option value="4" {{ (string)$historyWinner === '4' ? 'selected' : '' }}>Runner #4 Winner</option>
+                            <option value="5" {{ (string)$historyWinner === '5' ? 'selected' : '' }}>Runner #5 Winner</option>
+                            <option value="6" {{ (string)$historyWinner === '6' ? 'selected' : '' }}>Runner #6 Winner</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-2 d-flex gap-1">
+                        <button type="submit" class="btn btn-sm btn-primary rounded-pill w-100 fw-bold">
+                            <i class="fa-solid fa-filter"></i>
+                        </button>
+                        @if(!empty($historySearch) || !empty($historyWinner))
+                            <a href="{{ route('admin.horse-racing.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill">
+                                <i class="fa-solid fa-rotate-left"></i>
+                            </a>
+                        @endif
+                    </div>
+                </form>
+
                 @if($recentRounds->isEmpty())
-                    <div class="text-center py-4 text-muted">
-                        <i class="fa-solid fa-trophy fs-1 text-muted opacity-50 mb-2"></i>
-                        <p class="mb-0 small">No completed rounds recorded yet.</p>
+                    <div class="text-center py-5 text-muted">
+                        <i class="fa-solid fa-trophy fs-1 text-muted opacity-50 mb-2 d-block"></i>
+                        <h6 class="fw-bold text-dark">No Completed Races Found</h6>
+                        <p class="mb-0 small text-muted">Completed race rounds will appear here.</p>
                     </div>
                 @else
-                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                    <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
                         <table class="table table-sm table-hover align-middle mb-0">
-                            <thead class="table-light">
+                            <thead class="table-light sticky-top">
                                 <tr>
                                     <th>Round ID</th>
-                                    <th>Podium (1st, 2nd, 3rd)</th>
+                                    <th>Podium Finishers</th>
                                     <th class="text-center">Bets</th>
-                                    <th class="text-end">Volume</th>
+                                    <th class="text-end">Pool</th>
                                     <th class="text-end">Payout</th>
+                                    <th class="text-end">House Margin</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach($recentRounds as $rr)
+                                    @php
+                                        $margin = (float)$rr->total_bet_amount - (float)$rr->total_payout_amount;
+                                        $isMarginPos = ($margin >= 0);
+                                    @endphp
                                     <tr>
                                         <td class="font-monospace small fw-bold">#{{ $rr->round_id }}</td>
                                         <td>
-                                            <span class="badge bg-warning text-dark font-monospace">1st: #{{ $rr->winner_horse_id }}</span>
-                                            <span class="badge bg-secondary text-white font-monospace">2nd: #{{ $rr->second_horse_id }}</span>
-                                            <span class="badge bg-dark text-white font-monospace">3rd: #{{ $rr->third_horse_id }}</span>
+                                            <div class="d-flex align-items-center gap-1">
+                                                <span class="badge bg-warning text-dark font-monospace" title="1st Place">🥇 #{{ $rr->winner_horse_id }}</span>
+                                                <span class="badge bg-secondary text-white font-monospace" title="2nd Place">🥈 #{{ $rr->second_horse_id }}</span>
+                                                <span class="badge bg-dark text-white font-monospace" title="3rd Place">🥉 #{{ $rr->third_horse_id }}</span>
+                                            </div>
                                         </td>
                                         <td class="text-center font-monospace small">{{ $rr->total_bets_count }}</td>
                                         <td class="text-end font-monospace small">₹{{ number_format((float)$rr->total_bet_amount, 2) }}</td>
-                                        <td class="text-end font-monospace text-success fw-bold small">₹{{ number_format((float)$rr->total_payout_amount, 2) }}</td>
+                                        <td class="text-end font-monospace text-danger fw-bold small">₹{{ number_format((float)$rr->total_payout_amount, 2) }}</td>
+                                        <td class="text-end font-monospace fw-bold small {{ $isMarginPos ? 'text-success' : 'text-danger' }}">
+                                            {{ $isMarginPos ? '+' : '' }}₹{{ number_format($margin, 2) }}
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -401,4 +453,56 @@
         </div>
     </div>
 </div>
+
+<script>
+    (function() {
+        let currentRoundId = "{{ $round->round_id }}";
+        let remaining = {{ (int) $roundData['remaining_seconds'] }};
+        const timerEl = document.getElementById('adminTimer');
+        let isSyncing = false;
+
+        const intervalId = setInterval(() => {
+            if (remaining > 0) {
+                remaining--;
+                if (timerEl) {
+                    timerEl.textContent = remaining + 's';
+                }
+            } else {
+                if (timerEl) {
+                    timerEl.innerHTML = '<span class="text-danger fs-3"><i class="fa-solid fa-flag-checkered me-1"></i> Racing</span>';
+                }
+                syncWithServer();
+            }
+        }, 1000);
+
+        async function syncWithServer() {
+            if (isSyncing) return;
+            isSyncing = true;
+            try {
+                const res = await fetch("{{ route('api.horse-racing.status') }}");
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.success) {
+                    if (data.round_id && data.round_id !== currentRoundId) {
+                        clearInterval(intervalId);
+                        window.location.reload();
+                        return;
+                    }
+                    if (typeof data.remaining_seconds === 'number') {
+                        remaining = Math.max(0, parseInt(data.remaining_seconds));
+                        if (timerEl && remaining > 0) {
+                            timerEl.textContent = remaining + 's';
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error("Horse racing admin sync error:", err);
+            } finally {
+                isSyncing = false;
+            }
+        }
+
+        setInterval(syncWithServer, 5000);
+    })();
+</script>
 @endsection

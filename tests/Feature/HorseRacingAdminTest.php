@@ -140,7 +140,7 @@ class HorseRacingAdminTest extends TestCase
 
     public function test_admin_can_view_winners_report(): void
     {
-        HorseRaceBet::create([
+        $todayWinner = HorseRaceBet::create([
             'bet_id' => 'HRB_WIN_001',
             'round_id' => 'HR26102900010',
             'user_id' => $this->player->id,
@@ -154,12 +154,42 @@ class HorseRacingAdminTest extends TestCase
             'status' => 'won',
         ]);
 
+        $yesterdayWinner = new HorseRaceBet([
+            'bet_id' => 'HRB_WIN_002',
+            'round_id' => 'HR26102800005',
+            'user_id' => $this->player->id,
+            'horse_id' => 4,
+            'horse_name' => 'Desert King',
+            'bet_type' => 'win',
+            'bet_amount' => 300.00,
+            'odds' => 6.00,
+            'payout_amount' => 1800.00,
+            'net_profit' => 1500.00,
+            'status' => 'won',
+        ]);
+        $yesterdayWinner->created_at = now()->subDays(2);
+        $yesterdayWinner->saveQuietly();
+
+        // 1. All-time winners
         $response = $this->actingAs($this->admin)->get(route('admin.horse-racing.winners'));
 
         $response->assertStatus(200);
         $response->assertSee('Horse Racing Derby Winner List');
-        $response->assertSee('Thunder Bolt');
+        $response->assertSee('HRB_WIN_001');
+        $response->assertSee('HRB_WIN_002');
         $response->assertSee('1,300.00');
+
+        // 2. Day-specific filter (today only)
+        $todayResponse = $this->actingAs($this->admin)->get(route('admin.horse-racing.winners', ['quick_filter' => 'today']));
+        $todayResponse->assertStatus(200);
+        $todayResponse->assertSee('HRB_WIN_001');
+        $todayResponse->assertDontSee('HRB_WIN_002');
+
+        // 3. Runner-specific filter (horse_id = 4)
+        $runnerResponse = $this->actingAs($this->admin)->get(route('admin.horse-racing.winners', ['horse_id' => 4]));
+        $runnerResponse->assertStatus(200);
+        $runnerResponse->assertSee('HRB_WIN_002');
+        $runnerResponse->assertDontSee('HRB_WIN_001');
     }
 
     public function test_regular_player_cannot_access_admin_horse_racing_control(): void

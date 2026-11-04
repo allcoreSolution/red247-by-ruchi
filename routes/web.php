@@ -197,6 +197,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::middleware('permission:payment_settings')->group(function () {
         Route::get('/payments/settings', [AdminPaymentController::class, 'settings'])->name('payments.settings');
         Route::post('/payments/settings', [AdminPaymentController::class, 'updateSettings'])->name('payments.settings.update');
+        Route::post('/payments/qrs', [AdminPaymentController::class, 'storeQr'])->name('payments.qrs.store');
+        Route::post('/payments/qrs/{id}/toggle', [AdminPaymentController::class, 'toggleQr'])->name('payments.qrs.toggle');
+        Route::delete('/payments/qrs/{id}', [AdminPaymentController::class, 'deleteQr'])->name('payments.qrs.delete');
         Route::get('/settings', [AdminPaymentController::class, 'settings'])->name('settings');
     });
 
@@ -238,6 +241,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
     });
     Route::middleware('permission:users_manage')->group(function () {
+        Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
         Route::post('/users/{id}/balance', [AdminUserController::class, 'adjustBalance'])->name('users.balance');
         Route::post('/users/{id}/toggle-status', [AdminUserController::class, 'toggleStatus'])->name('users.toggle-status');
     });

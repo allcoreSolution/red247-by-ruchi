@@ -46,10 +46,10 @@ class RouletteAdminController extends Controller
             ];
         }
 
-        // Recent completed rounds
+        // Recent completed rounds (up to 50)
         $recentRounds = RouletteRound::where('status', 'completed')
             ->orderBy('id', 'desc')
-            ->limit(15)
+            ->limit(50)
             ->get();
 
         $setting = AdminSetting::current();

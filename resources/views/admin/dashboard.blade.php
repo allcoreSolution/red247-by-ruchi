@@ -280,7 +280,14 @@
                                     <small class="text-muted font-monospace">{{ $dep->user->phone ?? '' }}</small>
                                 </td>
                                 <td class="font-monospace fw-bold text-success">+₹{{ number_format($dep->amount, 2) }}</td>
-                                <td class="font-monospace small text-muted">{{ $dep->utr_number ?: '-' }}</td>
+                                <td class="font-monospace small text-muted">
+                                    <div>{{ $dep->utr_number ?: '-' }}</div>
+                                    @if($dep->payment_method)
+                                        <span class="badge bg-light text-primary border border-primary-subtle rounded-pill font-monospace" style="font-size: 0.65rem;">
+                                            {{ $dep->payment_method }}
+                                        </span>
+                                    @endif
+                                </td>
                                 <td>
                                     @if($dep->status === 'approved')
                                         <span class="badge bg-success-subtle text-success px-2 py-1 rounded-pill">Approved</span>

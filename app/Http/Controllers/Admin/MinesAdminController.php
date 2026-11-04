@@ -64,7 +64,7 @@ class MinesAdminController extends Controller
             });
         }
 
-        $recentGames = $query->paginate(20)->withQueryString();
+        $recentGames = $query->paginate(50)->withQueryString();
 
         return view('admin.mines.index', [
             'setting' => $setting,

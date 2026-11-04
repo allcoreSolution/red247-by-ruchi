@@ -5,6 +5,149 @@
 
 @section('content')
 <div class="row g-4">
+    <!-- Multi-Platform UPI QR Management Section -->
+    <div class="col-12">
+        <div class="card-custom shadow-sm mb-2">
+            <div class="card-custom-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <h6 class="card-custom-title mb-0">
+                    <i class="fa-solid fa-qrcode text-primary"></i>
+                    <span>Multi-Platform Deposit QR Codes (GPay, PhonePe, Paytm, BHIM, Navi & Other)</span>
+                </h6>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 rounded-pill">
+                    {{ $paymentQrs->count() }} Configured
+                </span>
+            </div>
+            <div class="card-custom-body p-4">
+                <div class="row g-4">
+                    <!-- Form: Upload New Platform QR -->
+                    <div class="col-lg-5 pe-lg-4 border-end-lg">
+                        <div class="p-3 rounded-4 bg-light border">
+                            <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+                                <i class="fa-solid fa-cloud-arrow-up text-success"></i>
+                                <span>Upload New Platform QR</span>
+                            </h6>
+
+                            <form method="POST" action="{{ route('admin.payments.qrs.store') }}" enctype="multipart/form-data">
+                                @csrf
+                                <div class="mb-3">
+                                    <label for="platformSelect" class="form-label fw-bold small text-muted">Select Platform / UPI Provider <span class="text-danger">*</span></label>
+                                    <select class="form-select fw-semibold" id="platformSelect" name="platform" required onchange="handlePlatformChange(this.value)">
+                                        <option value="" disabled selected>-- Choose Platform --</option>
+                                        <option value="gpay">Google Pay (GPay QR)</option>
+                                        <option value="phonepe">PhonePe QR</option>
+                                        <option value="paytm">Paytm QR</option>
+                                        <option value="bhim">BHIM Pay QR</option>
+                                        <option value="navi">Navi QR</option>
+                                        <option value="other">Other (Custom UPI Platform)</option>
+                                    </select>
+                                </div>
+
+                                <!-- Custom Platform Text Input (Shown dynamically when 'other' is selected) -->
+                                <div class="mb-3 d-none" id="customPlatformBox">
+                                    <label for="customPlatformInput" class="form-label fw-bold small text-muted">
+                                        Specify Platform Name <span class="text-danger">*</span>
+                                    </label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white"><i class="fa-solid fa-pen-nib text-primary"></i></span>
+                                        <input type="text" class="form-control" id="customPlatformInput" name="custom_platform_name" placeholder="e.g. Amazon Pay, Cred, Super.money">
+                                    </div>
+                                    <div class="form-text small">Enter the exact name of the payment app or provider.</div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="qrUpiId" class="form-label fw-bold small text-muted">UPI ID for this QR <span class="text-muted">(Optional)</span></label>
+                                    <input type="text" class="form-control font-monospace" id="qrUpiId" name="upi_id" placeholder="e.g. merchant@ybl or leave empty for default">
+                                    <div class="form-text small">If empty, will use default UPI ID ({{ $setting->upi_id }}).</div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="qrUpiName" class="form-label fw-bold small text-muted">Payee / Account Name <span class="text-muted">(Optional)</span></label>
+                                    <input type="text" class="form-control" id="qrUpiName" name="upi_name" placeholder="e.g. Red247 Online Entertainment">
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="newQrFile" class="form-label fw-bold small text-muted">Upload QR Image File <span class="text-danger">*</span></label>
+                                    <input type="file" class="form-control" id="newQrFile" name="qr_code" accept="image/*" required onchange="previewNewPlatformQr(this)">
+                                    <div class="form-text small">PNG, JPG, WEBP (Max 4MB). High-resolution image recommended.</div>
+
+                                    <!-- Image Preview Container -->
+                                    <div id="newQrPreviewBox" class="mt-2 text-center d-none p-2 bg-white rounded border">
+                                        <img id="newQrPreviewImg" src="" alt="Preview" class="img-fluid rounded" style="max-height: 140px;">
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold py-2 shadow-sm" style="background: #0077b6; border: none;">
+                                    <i class="fa-solid fa-cloud-arrow-up me-1"></i> Upload & Add QR
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Existing QRs Grid -->
+                    <div class="col-lg-7">
+                        <h6 class="fw-bold text-dark mb-3 d-flex align-items-center justify-content-between">
+                            <span><i class="fa-solid fa-list-check text-primary me-2"></i>Configured Platform QRs</span>
+                            <span class="small text-muted">Shown to players on the Deposit page</span>
+                        </h6>
+
+                        @if($paymentQrs->isEmpty())
+                            <div class="text-center py-5 bg-light rounded-4 border">
+                                <i class="fa-solid fa-qrcode fs-1 text-muted opacity-50 mb-2"></i>
+                                <h6 class="fw-bold text-dark">No Platform QRs Added Yet</h6>
+                                <p class="small text-muted mb-0">Upload GPay, PhonePe, Paytm, BHIM, Navi, or other QRs above so players can choose their platform.</p>
+                            </div>
+                        @else
+                            <div class="row g-3">
+                                @foreach($paymentQrs as $qr)
+                                    <div class="col-md-6">
+                                        <div class="card h-100 border {{ $qr->is_active ? 'border-primary-subtle shadow-sm' : 'border-secondary-subtle opacity-75' }} rounded-4 overflow-hidden">
+                                            <div class="card-header bg-white py-2 px-3 border-bottom d-flex align-items-center justify-content-between">
+                                                <span class="badge px-2 py-1 rounded-pill fw-bold d-flex align-items-center gap-1" style="background-color: {{ $qr->badge_color }}; color: #fff;">
+                                                    <i class="{{ $qr->icon_class }}"></i>
+                                                    <span>{{ $qr->platform_name }}</span>
+                                                </span>
+                                                @if($qr->is_active)
+                                                    <span class="badge bg-success-subtle text-success border border-success-subtle small rounded-pill">Active</span>
+                                                @else
+                                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle small rounded-pill">Inactive</span>
+                                                @endif
+                                            </div>
+                                            <div class="card-body p-3 text-center">
+                                                <div class="p-2 bg-light rounded-3 d-inline-block border mb-2">
+                                                    <img src="{{ $qr->qr_code_url }}" alt="{{ $qr->platform_name }}" class="img-fluid rounded" style="max-height: 120px; width: auto;">
+                                                </div>
+                                                <div class="small font-monospace fw-bold text-dark text-truncate">{{ $qr->upi_id ?: ($setting->upi_id ?? 'Default UPI') }}</div>
+                                                <div class="small text-muted text-truncate">{{ $qr->upi_name ?: ($setting->upi_name ?? 'Default Payee') }}</div>
+                                            </div>
+                                            <div class="card-footer bg-light py-2 px-3 border-top d-flex align-items-center justify-content-between">
+                                                <form method="POST" action="{{ route('admin.payments.qrs.toggle', $qr->id) }}">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm {{ $qr->is_active ? 'btn-outline-warning' : 'btn-outline-success' }} rounded-pill px-2 py-1" style="font-size: 0.75rem;">
+                                                        <i class="fa-solid {{ $qr->is_active ? 'fa-eye-slash' : 'fa-eye' }} me-1"></i>
+                                                        {{ $qr->is_active ? 'Deactivate' : 'Activate' }}
+                                                    </button>
+                                                </form>
+
+                                                <form method="POST" action="{{ route('admin.payments.qrs.delete', $qr->id) }}" onsubmit="return confirm('Permanently delete {{ $qr->platform_name }} QR code?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1" style="font-size: 0.75rem;">
+                                                        <i class="fa-solid fa-trash me-1"></i> Delete
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main System & Game Settings Column -->
     <div class="col-lg-8">
         <div class="card-custom">
             <div class="card-custom-header">
@@ -265,6 +408,33 @@
 
 @section('scripts')
 <script>
+    function handlePlatformChange(val) {
+        const box = document.getElementById('customPlatformBox');
+        const input = document.getElementById('customPlatformInput');
+        if (val === 'other') {
+            box.classList.remove('d-none');
+            input.setAttribute('required', 'required');
+            input.focus();
+        } else {
+            box.classList.add('d-none');
+            input.removeAttribute('required');
+            input.value = '';
+        }
+    }
+
+    function previewNewPlatformQr(input) {
+        const container = document.getElementById('newQrPreviewBox');
+        const img = document.getElementById('newQrPreviewImg');
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                img.src = e.target.result;
+                container.classList.remove('d-none');
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
     function previewQR(input) {
         const preview = document.getElementById('qrPreviewImg');
         if (input.files && input.files[0]) {

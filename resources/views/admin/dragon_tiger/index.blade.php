@@ -400,16 +400,19 @@
 
 <!-- Row: Recent Completed Rounds History -->
 <div class="card border-0 shadow-sm rounded-4 mb-4">
-    <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
-        <h5 class="fw-bold mb-0 text-dark">
-            <i class="fa-solid fa-clock-rotate-left text-secondary me-2"></i> Recent Completed Rounds History
-        </h5>
-        <p class="text-muted small mb-0">Past rounds, settled card hands, total wagers and net house profit.</p>
+    <div class="card-header bg-white border-0 pt-4 px-4 pb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h5 class="fw-bold mb-0 text-dark">
+                <i class="fa-solid fa-clock-rotate-left text-secondary me-2"></i> Recent Completed Rounds History
+            </h5>
+            <p class="text-muted small mb-0">Past rounds, settled card hands, total wagers and net house profit.</p>
+        </div>
+        <span class="badge bg-secondary rounded-pill">Last {{ $recentRounds->count() }} Rounds</span>
     </div>
     <div class="card-body p-4">
-        <div class="table-responsive">
+        <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
             <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
+                <thead class="table-light sticky-top">
                     <tr>
                         <th>Round ID</th>
                         <th>Winner</th>
@@ -470,5 +473,61 @@
         </div>
     </div>
 </div>
+
+<script>
+    (function() {
+        let currentRoundId = "{{ $round->round_id }}";
+        let remaining = {{ (int) $roundData['remaining_seconds'] }};
+        const timerEl = document.getElementById('adminTimerDisplay');
+        let isSyncing = false;
+
+        // 1. Local real-time 1-second countdown
+        const intervalId = setInterval(() => {
+            if (remaining > 0) {
+                remaining--;
+                if (timerEl) {
+                    timerEl.textContent = remaining + 's';
+                }
+            } else {
+                if (timerEl) {
+                    timerEl.innerHTML = '<span class="text-danger fs-3"><i class="fa-solid fa-spinner fa-spin me-1"></i> Dealing</span>';
+                }
+                syncWithServer();
+            }
+        }, 1000);
+
+        // 2. Periodic sync with server API to avoid clock drift and auto-reload on next round
+        async function syncWithServer() {
+            if (isSyncing) return;
+            isSyncing = true;
+            try {
+                const res = await fetch("{{ route('api.dragon-tiger.status') }}");
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.success) {
+                    // If a new round has started or round_id changed, refresh admin control room
+                    if (data.round_id && data.round_id !== currentRoundId) {
+                        clearInterval(intervalId);
+                        window.location.reload();
+                        return;
+                    }
+                    if (typeof data.remaining_seconds === 'number') {
+                        remaining = Math.max(0, parseInt(data.remaining_seconds));
+                        if (timerEl && remaining > 0) {
+                            timerEl.textContent = remaining + 's';
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error("Dragon Tiger admin sync error:", err);
+            } finally {
+                isSyncing = false;
+            }
+        }
+
+        // Heartbeat sync every 5 seconds to keep timer accurate
+        setInterval(syncWithServer, 5000);
+    })();
+</script>
 @endsection
 
