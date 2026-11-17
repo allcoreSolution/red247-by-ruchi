@@ -589,10 +589,10 @@
                                 <span>EVEN</span>
                             </div>
                             <div class="outside-spot red-box" onclick="handleSpotClick('red', 'red', this)" data-type="red" data-value="red">
-                                <span>RED 🔴</span>
+                                <span>RED 🔴 ({{ (float)($betOdds['red'] ?? 5) }}x)</span>
                             </div>
                             <div class="outside-spot black-box" onclick="handleSpotClick('black', 'black', this)" data-type="black" data-value="black">
-                                <span>BLACK ⚫</span>
+                                <span>BLACK ⚫ ({{ (float)($betOdds['black'] ?? 7) }}x)</span>
                             </div>
                             <div class="outside-spot" onclick="handleSpotClick('odd', 'odd', this)" data-type="odd" data-value="odd">
                                 <span>ODD</span>
@@ -698,7 +698,8 @@
                                 <div class="col-md-6">
                                     <div class="p-2 rounded bg-dark border border-secondary border-opacity-25">
                                         <div class="fw-bold text-success mb-1">Outside Bets:</div>
-                                        <div>• <strong>Red / Black</strong>: 2x Payout</div>
+                                        <div>• <strong>Red 🔴</strong>: {{ (float)($betOdds['red'] ?? 5) }}x Payout</div>
+                                        <div>• <strong>Black ⚫</strong>: {{ (float)($betOdds['black'] ?? 7) }}x Payout</div>
                                         <div>• <strong>Even / Odd</strong>: 2x Payout</div>
                                         <div>• <strong>1-18 (Low) / 19-36 (High)</strong>: 2x Payout</div>
                                         <div>• <strong>1st 12 / 2nd 12 / 3rd 12</strong>: 3x Payout</div>

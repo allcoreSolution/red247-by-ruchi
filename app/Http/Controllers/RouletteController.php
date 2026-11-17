@@ -57,6 +57,7 @@ class RouletteController extends Controller
             'myActiveBets' => $myActiveBets,
             'myRecentBets' => $myRecentBets,
             'setting' => $setting,
+            'betOdds' => RouletteEngine::getBetOdds($setting),
             'wheelOrder' => RouletteEngine::WHEEL_ORDER,
             'redNumbers' => RouletteEngine::RED_NUMBERS,
             'blackNumbers' => RouletteEngine::BLACK_NUMBERS,

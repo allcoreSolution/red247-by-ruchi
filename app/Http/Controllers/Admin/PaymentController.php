@@ -133,6 +133,8 @@ class PaymentController extends Controller
             'min_withdrawal' => ['nullable', 'numeric', 'min:1'],
             'win_multiplier' => ['required', 'numeric', 'min:1'],
             'win_commission_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'auto_result_mode' => ['nullable'],
+            'house_profit_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'referral_commission_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'lottery_min_bet' => ['required', 'numeric', 'min:1'],
             'lottery_max_bet' => ['required', 'numeric', 'gte:lottery_min_bet'],
@@ -191,6 +193,8 @@ class PaymentController extends Controller
         $setting->min_withdrawal = $validated['min_withdrawal'] ?? $setting->min_withdrawal ?? 200.00;
         $setting->win_multiplier = $validated['win_multiplier'];
         $setting->win_commission_percent = $validated['win_commission_percent'] ?? 10.00;
+        $setting->auto_result_mode = $request->has('auto_result_mode') ? (bool) $request->auto_result_mode : true;
+        $setting->house_profit_rate = $validated['house_profit_rate'] ?? $setting->house_profit_rate ?? 78.00;
         $setting->referral_commission_percent = $validated['referral_commission_percent'] ?? $setting->referral_commission_percent ?? 1.00;
         $setting->lottery_min_bet = $validated['lottery_min_bet'];
         $setting->lottery_max_bet = $validated['lottery_max_bet'];

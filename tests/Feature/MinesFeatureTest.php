@@ -87,7 +87,7 @@ class MinesFeatureTest extends TestCase
         $response = $this->get('/mines');
         $response->assertStatus(200);
         $response->assertSee('MINES');
-        $response->assertSee('JACKPOT');
+        $response->assertSee('START BET');
     }
 
     public function test_mines_api_endpoints_work(): void

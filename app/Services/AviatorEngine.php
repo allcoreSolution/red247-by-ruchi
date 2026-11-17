@@ -96,6 +96,70 @@ class AviatorEngine
     }
 
     /**
+     * Dynamically optimize crash multiplier for house profit (75-80% early crash) or player excitement (20-25% win).
+     */
+    public static function optimizeFlightCrashMultiplier(AviatorRound $round): void
+    {
+        if ($round->is_manual) {
+            return;
+        }
+
+        $bets = AviatorBet::where('round_id', $round->round_id)
+            ->where('status', 'pending')
+            ->get();
+
+        if ($bets->isEmpty()) {
+            return;
+        }
+
+        $setting = AdminSetting::current();
+        $shouldHouseWin = HouseProfitService::shouldHouseWin($setting);
+
+        if ($shouldHouseWin) {
+            $totalBettorsCount = $bets->groupBy('user_id')->count();
+
+            if ($totalBettorsCount <= 1) {
+                // Single bettor: user must LOSE (crash early before cashout)
+                $autoCashout = (float) ($bets->first()->auto_cashout ?? 0);
+                if ($autoCashout > 1.05) {
+                    $maxCrash = min($autoCashout - 0.05, 1.15);
+                    $crashMultiplier = round(mt_rand(101, max(102, (int) round($maxCrash * 100))) / 100.0, 2);
+                } else {
+                    $crashMultiplier = round(mt_rand(101, 108) / 100.0, 2);
+                }
+            } else {
+                // Multiple bettors: minimum rupees bettor wins, large bettor loses
+                $sortedBets = $bets->sortBy('bet_amount');
+                $minBet = $sortedBets->first();
+                $minAuto = (float) ($minBet->auto_cashout ?? 1.25);
+                $targetCashout = max(1.10, min($minAuto, 1.35));
+
+                $maxBet = $sortedBets->last();
+                $maxAuto = (float) ($maxBet->auto_cashout ?? 2.00);
+
+                if ($maxAuto > $targetCashout) {
+                    $crashMultiplier = round($targetCashout + 0.03, 2);
+                } else {
+                    $crashMultiplier = round(mt_rand(105, 115) / 100.0, 2);
+                }
+            }
+        } else {
+            // Natural round: Let plane climb to 1.80x - 4.50x
+            $crashMultiplier = round(mt_rand(180, 450) / 100.0, 2);
+        }
+
+        $flightDurationSeconds = self::calculateFlightDuration($crashMultiplier);
+        $crashTime = $round->flight_start_time->copy()->addMilliseconds((int) ($flightDurationSeconds * 1000));
+        $endTime = $crashTime->copy()->addSeconds(self::CRASH_COOLDOWN);
+
+        $round->crash_multiplier = $crashMultiplier;
+        $round->crash_time = $crashTime;
+        $round->end_time = $endTime;
+        $round->seed_hash = hash('sha256', $round->round_id.':'.$crashMultiplier.':'.config('app.key'));
+        $round->save();
+    }
+
+    /**
      * Get or initialize current active round, auto-advancing the state machine.
      */
     public static function getCurrentRound(): array
@@ -134,13 +198,15 @@ class AviatorEngine
             }
         } elseif ($now->lessThan($activeRound->crash_time)) {
             $status = 'flying';
-            $flightElapsedSeconds = max(0.0, round(($now->getTimestampMs() - $activeRound->flight_start_time->getTimestampMs()) / 1000, 2));
-            $currentMultiplier = self::calculateMultiplierAtTime($flightElapsedSeconds, (float) $activeRound->crash_multiplier);
 
             if ($activeRound->status !== 'flying') {
+                self::optimizeFlightCrashMultiplier($activeRound);
                 $activeRound->status = 'flying';
                 $activeRound->save();
             }
+
+            $flightElapsedSeconds = max(0.0, round(($now->getTimestampMs() - $activeRound->flight_start_time->getTimestampMs()) / 1000, 2));
+            $currentMultiplier = self::calculateMultiplierAtTime($flightElapsedSeconds, (float) $activeRound->crash_multiplier);
 
             // Execute auto-cashouts for matching bets
             self::processAutoCashouts($activeRound, $currentMultiplier);

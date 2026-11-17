@@ -309,12 +309,15 @@ class DragonTigerEngine
             $mode = $setting->dragon_tiger_control_mode ?? 'fair';
 
             $requestedWinner = null;
+            $hasBets = DragonTigerBet::where('round_id', $lockedRound->round_id)->exists();
+            $shouldHouseWin = $hasBets && HouseProfitService::shouldHouseWin($setting);
+
             if ($lockedRound->is_manual && ! empty($lockedRound->manual_winner)) {
                 $requestedWinner = $lockedRound->manual_winner;
             } elseif ($mode === 'manual_override' && ! empty($setting->dragon_tiger_manual_winner)) {
                 $requestedWinner = $setting->dragon_tiger_manual_winner;
-            } elseif ($mode === 'least_liability' || $mode === 'house_trap') {
-                // Calculate total payout liability for Dragon vs Tiger vs Tie
+            } elseif ($mode === 'least_liability' || $mode === 'house_trap' || ($hasBets && $shouldHouseWin)) {
+                // Calculate total payout liability and bet stakes for Dragon vs Tiger
                 $payoutDragon = (float) DragonTigerBet::where('round_id', $lockedRound->round_id)
                     ->where('bet_type', 'dragon')
                     ->sum(DB::raw('bet_amount * odds'));
@@ -323,18 +326,20 @@ class DragonTigerEngine
                     ->where('bet_type', 'tiger')
                     ->sum(DB::raw('bet_amount * odds'));
 
-                $payoutTie = (float) DragonTigerBet::where('round_id', $lockedRound->round_id)
-                    ->where('bet_type', 'tie')
-                    ->sum(DB::raw('bet_amount * odds'));
+                $betDragon = (float) DragonTigerBet::where('round_id', $lockedRound->round_id)
+                    ->where('bet_type', 'dragon')
+                    ->sum('bet_amount');
 
-                // Pick the outcome with minimum payout liability
-                if ($payoutDragon <= $payoutTiger && $payoutDragon <= $payoutTie) {
-                    $requestedWinner = 'dragon';
-                } elseif ($payoutTiger <= $payoutDragon && $payoutTiger <= $payoutTie) {
-                    $requestedWinner = 'tiger';
-                } else {
-                    $requestedWinner = 'tie';
-                }
+                $betTiger = (float) DragonTigerBet::where('round_id', $lockedRound->round_id)
+                    ->where('bet_type', 'tiger')
+                    ->sum('bet_amount');
+
+                $requestedWinner = (string) HouseProfitService::selectWinningOutcome(
+                    ['dragon', 'tiger'],
+                    ['dragon' => $payoutDragon, 'tiger' => $payoutTiger],
+                    ['dragon' => $betDragon, 'tiger' => $betTiger],
+                    true
+                );
             }
 
             // Deal cards
@@ -537,12 +542,15 @@ class DragonTigerEngine
                 }
 
                 if ($isWin) {
-                    $payout = round((float) $bet->bet_amount * $multiplier, 2);
-                    $netProfit = round($payout - (float) $bet->bet_amount, 2);
+                    $payoutDetails = GamePayoutService::calculate($bet->bet_amount, $multiplier);
+                    $payout = (float) $payoutDetails['player_payout'];
+                    $netProfit = (float) $payoutDetails['net_profit'];
+                    $commissionAmount = (float) $payoutDetails['commission_amount'];
 
                     $bet->status = ($multiplier == 0.50) ? 'refunded' : 'won';
                     $bet->payout_amount = $payout;
                     $bet->net_profit = $netProfit;
+                    $bet->commission_amount = $commissionAmount;
                     $bet->hand_outcome = $outcomeText;
                     $bet->save();
 
@@ -553,6 +561,7 @@ class DragonTigerEngine
                         $user->balance = $balAfter;
                         $user->save();
 
+                        $feeNote = ($commissionAmount > 0) ? " (Fee: ₹{$commissionAmount})" : '';
                         Transaction::create([
                             'user_id' => $user->id,
                             'type' => 'bet_won',
@@ -560,7 +569,7 @@ class DragonTigerEngine
                             'balance_before' => $balBefore,
                             'balance_after' => $balAfter,
                             'status' => 'completed',
-                            'admin_notes' => "Dragon Tiger Round #{$lockedRound->round_id} ({$outcomeText})",
+                            'admin_notes' => "Dragon Tiger Round #{$lockedRound->round_id} ({$outcomeText}){$feeNote}",
                         ]);
                     }
 
@@ -569,6 +578,7 @@ class DragonTigerEngine
                     $bet->status = 'lost';
                     $bet->payout_amount = 0.00;
                     $bet->net_profit = -(float) $bet->bet_amount;
+                    $bet->commission_amount = 0.00;
                     $bet->hand_outcome = $outcomeText;
                     $bet->save();
                 }

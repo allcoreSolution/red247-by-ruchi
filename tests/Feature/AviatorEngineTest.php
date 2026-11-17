@@ -125,6 +125,7 @@ class AviatorEngineTest extends TestCase
         // Set safe crash point for test determinism
         $round = AviatorRound::where('round_id', $placeRes['bet']->round_id)->first();
         $round->update([
+            'is_manual' => true,
             'crash_multiplier' => 5.00,
             'crash_time' => $round->flight_start_time->copy()->addSeconds(25),
             'end_time' => $round->flight_start_time->copy()->addSeconds(28),

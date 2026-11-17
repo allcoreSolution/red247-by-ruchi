@@ -72,6 +72,11 @@ class AdminSetting extends Model
         'roulette_round_duration',
         'roulette_control_mode',
         'roulette_manual_number',
+        'roulette_red_multiplier',
+        'roulette_black_multiplier',
+        'roulette_red_weight',
+        'roulette_black_weight',
+        'roulette_green_weight',
         'horse_racing_min_bet',
         'horse_racing_max_bet',
         'horse_racing_round_duration',
@@ -81,6 +86,7 @@ class AdminSetting extends Model
         'support_email',
         'betting_lock_minutes',
         'auto_result_mode',
+        'house_profit_rate',
         'instructions',
     ];
 
@@ -139,11 +145,17 @@ class AdminSetting extends Model
             'roulette_max_bet' => 'decimal:2',
             'roulette_round_duration' => 'integer',
             'roulette_manual_number' => 'integer',
+            'roulette_red_multiplier' => 'decimal:2',
+            'roulette_black_multiplier' => 'decimal:2',
+            'roulette_red_weight' => 'decimal:2',
+            'roulette_black_weight' => 'decimal:2',
+            'roulette_green_weight' => 'decimal:2',
             'horse_racing_min_bet' => 'decimal:2',
             'horse_racing_max_bet' => 'decimal:2',
             'horse_racing_round_duration' => 'integer',
             'horse_racing_manual_winner' => 'integer',
             'auto_result_mode' => 'boolean',
+            'house_profit_rate' => 'decimal:2',
         ];
     }
 
@@ -209,6 +221,11 @@ class AdminSetting extends Model
             'roulette_round_duration' => 30,
             'roulette_control_mode' => 'fair',
             'roulette_manual_number' => null,
+            'roulette_red_multiplier' => 5.00,
+            'roulette_black_multiplier' => 7.00,
+            'roulette_red_weight' => 70.00,
+            'roulette_black_weight' => 29.00,
+            'roulette_green_weight' => 1.00,
             'horse_racing_min_bet' => 10.00,
             'horse_racing_max_bet' => 25000.00,
             'horse_racing_round_duration' => 60,
@@ -218,6 +235,7 @@ class AdminSetting extends Model
             'support_email' => 'red247.online@gmail.com',
             'betting_lock_minutes' => 2,
             'auto_result_mode' => true,
+            'house_profit_rate' => 78.00,
         ];
 
         try {
@@ -225,6 +243,22 @@ class AdminSetting extends Model
         } catch (\Throwable) {
             return (new static)->forceFill($defaults);
         }
+    }
+
+    /**
+     * Determine if current round should trigger house profit protection (75% - 80% rate, default 78%).
+     */
+    public function shouldHouseWin(): bool
+    {
+        $rate = (float) ($this->house_profit_rate ?? 78.00);
+        if ($rate <= 0.0) {
+            return false;
+        }
+        if ($rate >= 100.0) {
+            return true;
+        }
+
+        return mt_rand(1, 10000) <= (int) round($rate * 100);
     }
 
     /**

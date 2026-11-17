@@ -49,9 +49,9 @@ class RouletteEngine
      * Odds & payouts for all standard roulette bet types.
      */
     public const BET_ODDS = [
-        'straight' => 36.00, // 35:1 + original stake
-        'red' => 2.00,      // 1:1
-        'black' => 2.00,    // 1:1
+        'straight' => 36.00, // 35:1 + original stake (e.g. 0 Green pays 36x)
+        'red' => 5.00,      // 5x as requested by user
+        'black' => 7.00,    // 7x as requested by user
         'even' => 2.00,     // 1:1
         'odd' => 2.00,      // 1:1
         'low' => 2.00,      // 1-18 (1:1)
@@ -67,6 +67,119 @@ class RouletteEngine
         'corner' => 9.00,   // 4 numbers (8:1)
         'line' => 6.00,     // 6 numbers (5:1)
     ];
+
+    /**
+     * Retrieve dynamic bet odds merged with AdminSetting multipliers.
+     */
+    public static function getBetOdds(?AdminSetting $setting = null): array
+    {
+        $setting ??= AdminSetting::current();
+        $odds = self::BET_ODDS;
+
+        if ($setting && ! empty($setting->roulette_red_multiplier)) {
+            $odds['red'] = (float) $setting->roulette_red_multiplier;
+        }
+
+        if ($setting && ! empty($setting->roulette_black_multiplier)) {
+            $odds['black'] = (float) $setting->roulette_black_multiplier;
+        }
+
+        return $odds;
+    }
+
+    /**
+     * Generate biased winning number according to configured weights.
+     * Default pattern: 70% Red, 29% Black, 1% Green (rare).
+     */
+    public static function generateBiasedWinningNumber(?AdminSetting $setting = null): int
+    {
+        $setting ??= AdminSetting::current();
+        $redWeight = (float) ($setting->roulette_red_weight ?? 70.00);
+        $blackWeight = (float) ($setting->roulette_black_weight ?? 29.00);
+        $greenWeight = (float) ($setting->roulette_green_weight ?? 1.00);
+
+        $totalWeight = $redWeight + $blackWeight + $greenWeight;
+        if ($totalWeight <= 0) {
+            $redWeight = 70.00;
+            $blackWeight = 29.00;
+            $greenWeight = 1.00;
+            $totalWeight = 100.00;
+        }
+
+        // Random roll scaled up by 100 for high precision
+        $rand = random_int(1, (int) round($totalWeight * 100));
+        $greenCutoff = (int) round($greenWeight * 100);
+        $blackCutoff = $greenCutoff + (int) round($blackWeight * 100);
+
+        if ($rand <= $greenCutoff) {
+            return 0;
+        }
+
+        if ($rand <= $blackCutoff) {
+            return self::BLACK_NUMBERS[array_rand(self::BLACK_NUMBERS)];
+        }
+
+        return self::RED_NUMBERS[array_rand(self::RED_NUMBERS)];
+    }
+
+    /**
+     * Pick a winning number from candidate numbers respecting the configured color distribution.
+     *
+     * @param  array<int>  $candidates
+     */
+    public static function pickBiasedCandidate(array $candidates): int
+    {
+        if (empty($candidates)) {
+            return self::generateBiasedWinningNumber();
+        }
+
+        if (count($candidates) === 1) {
+            return (int) $candidates[0];
+        }
+
+        $redCandidates = array_values(array_intersect($candidates, self::RED_NUMBERS));
+        $blackCandidates = array_values(array_intersect($candidates, self::BLACK_NUMBERS));
+        $hasZero = in_array(0, $candidates, true);
+
+        $setting = AdminSetting::current();
+        $redWeight = (float) ($setting->roulette_red_weight ?? 70.00);
+        $blackWeight = (float) ($setting->roulette_black_weight ?? 29.00);
+        $greenWeight = (float) ($setting->roulette_green_weight ?? 1.00);
+
+        $pool = [];
+        if (! empty($redCandidates)) {
+            $pool['red'] = $redWeight;
+        }
+        if (! empty($blackCandidates)) {
+            $pool['black'] = $blackWeight;
+        }
+        if ($hasZero) {
+            $pool['green'] = $greenWeight;
+        }
+
+        $total = array_sum($pool);
+        if ($total <= 0) {
+            return (int) $candidates[array_rand($candidates)];
+        }
+
+        $rand = random_int(1, (int) round($total * 100));
+        $cumulative = 0;
+        foreach ($pool as $color => $w) {
+            $cumulative += (int) round($w * 100);
+            if ($rand <= $cumulative) {
+                if ($color === 'red') {
+                    return (int) $redCandidates[array_rand($redCandidates)];
+                }
+                if ($color === 'black') {
+                    return (int) $blackCandidates[array_rand($blackCandidates)];
+                }
+
+                return 0;
+            }
+        }
+
+        return (int) $candidates[array_rand($candidates)];
+    }
 
     /**
      * Get number metadata (color, even/odd, high/low, dozen, column, wheel angle).
@@ -265,15 +378,19 @@ class RouletteEngine
             // 1. Determine winning number
             $winningNumber = null;
 
+            $hasBets = RouletteBet::where('round_id', $round->round_id)->where('status', 'pending')->exists();
+            $shouldHouseWin = $hasBets && HouseProfitService::shouldHouseWin($setting);
+
             if ($round->is_manual && $round->manual_number !== null) {
                 $winningNumber = (int) $round->manual_number;
             } elseif ($setting->roulette_manual_number !== null) {
                 $winningNumber = (int) $setting->roulette_manual_number;
-            } elseif ($mode === 'admin_profit') {
+            } elseif ($mode === 'admin_profit' || ($hasBets && $shouldHouseWin)) {
+                // 75% - 80% House Profit: Pocket with lowest house liability
                 $winningNumber = self::determineLeastLiabilityNumber($round->round_id);
             } else {
-                // Fair Cryptographic Random
-                $winningNumber = random_int(0, 36);
+                // 20% - 25% Choti Winning / Natural: Biased Pattern (70% Red, 29% Black, 1% Green)
+                $winningNumber = self::generateBiasedWinningNumber($setting);
             }
 
             // Once manual override is applied to settle this manual round, clear it so subsequent rounds run naturally
@@ -301,18 +418,22 @@ class RouletteEngine
                 ->get();
 
             $totalPayout = 0.00;
+            $oddsTable = self::getBetOdds($setting);
 
             foreach ($bets as $bet) {
                 $betWon = self::evaluateBetOutcome($bet->bet_type, $bet->bet_value, $winningNumber);
 
                 if ($betWon) {
-                    $multiplier = (float) ($bet->odds ?: (self::BET_ODDS[$bet->bet_type] ?? 1.0));
-                    $payout = round((float) $bet->bet_amount * $multiplier, 2);
-                    $netProfit = round($payout - (float) $bet->bet_amount, 2);
+                    $multiplier = (float) ($bet->odds ?: ($oddsTable[$bet->bet_type] ?? (self::BET_ODDS[$bet->bet_type] ?? 1.0)));
+                    $payoutDetails = GamePayoutService::calculate($bet->bet_amount, $multiplier);
+                    $payout = (float) $payoutDetails['player_payout'];
+                    $netProfit = (float) $payoutDetails['net_profit'];
+                    $commissionAmount = (float) $payoutDetails['commission_amount'];
 
                     $bet->status = 'won';
                     $bet->payout_amount = $payout;
                     $bet->net_profit = $netProfit;
+                    $bet->commission_amount = $commissionAmount;
                     $bet->save();
 
                     $user = User::where('id', $bet->user_id)->lockForUpdate()->first();
@@ -322,6 +443,7 @@ class RouletteEngine
                         $user->balance = $balAfter;
                         $user->save();
 
+                        $feeNote = ($commissionAmount > 0) ? " (Fee: ₹{$commissionAmount})" : '';
                         Transaction::create([
                             'user_id' => $user->id,
                             'type' => 'bet_won',
@@ -329,7 +451,7 @@ class RouletteEngine
                             'balance_before' => $balBefore,
                             'balance_after' => $balAfter,
                             'status' => 'approved',
-                            'admin_notes' => "Roulette Won Round: {$round->round_id} | #{$winningNumber} {$details['color']} ({$bet->bet_type})",
+                            'admin_notes' => "Roulette Won Round: {$round->round_id} | #{$winningNumber} {$details['color']} ({$bet->bet_type}){$feeNote}",
                         ]);
                     }
 
@@ -338,6 +460,7 @@ class RouletteEngine
                     $bet->status = 'lost';
                     $bet->payout_amount = 0.00;
                     $bet->net_profit = -1 * (float) $bet->bet_amount;
+                    $bet->commission_amount = 0.00;
                     $bet->save();
                 }
             }
@@ -422,9 +545,10 @@ class RouletteEngine
             ->get();
 
         if ($bets->isEmpty()) {
-            return random_int(0, 36);
+            return self::generateBiasedWinningNumber();
         }
 
+        $oddsTable = self::getBetOdds();
         $minLiability = PHP_FLOAT_MAX;
         $bestNumbers = [];
 
@@ -432,7 +556,7 @@ class RouletteEngine
             $liability = 0.0;
             foreach ($bets as $b) {
                 if (self::evaluateBetOutcome($b->bet_type, $b->bet_value, $candidate)) {
-                    $multiplier = (float) ($b->odds ?: (self::BET_ODDS[$b->bet_type] ?? 1.0));
+                    $multiplier = (float) ($b->odds ?: ($oddsTable[$b->bet_type] ?? (self::BET_ODDS[$b->bet_type] ?? 1.0)));
                     $liability += ((float) $b->bet_amount * $multiplier);
                 }
             }
@@ -445,7 +569,7 @@ class RouletteEngine
             }
         }
 
-        return $bestNumbers[array_rand($bestNumbers)];
+        return self::pickBiasedCandidate($bestNumbers);
     }
 
     /**
@@ -465,6 +589,7 @@ class RouletteEngine
         $setting = AdminSetting::current();
         $minBet = (float) ($setting->roulette_min_bet ?: 10.00);
         $maxBet = (float) ($setting->roulette_max_bet ?: 25000.00);
+        $oddsTable = self::getBetOdds($setting);
 
         // Calculate total stake required
         $totalStake = 0.00;
@@ -475,7 +600,7 @@ class RouletteEngine
             $value = trim((string) ($bet['value'] ?? ''));
             $amount = round((float) ($bet['amount'] ?? 0), 2);
 
-            if (! isset(self::BET_ODDS[$type])) {
+            if (! isset($oddsTable[$type])) {
                 return ['success' => false, 'message' => "Invalid bet type: {$type}"];
             }
 
@@ -492,7 +617,7 @@ class RouletteEngine
                 'type' => $type,
                 'value' => $value,
                 'amount' => $amount,
-                'odds' => self::BET_ODDS[$type],
+                'odds' => $oddsTable[$type],
             ];
         }
 

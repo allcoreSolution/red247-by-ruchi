@@ -283,6 +283,8 @@ class HorseRacingEngine
 
         $setting = AdminSetting::current();
         $mode = $setting->horse_racing_control_mode ?: 'fair';
+        $hasBets = HorseRaceBet::where('round_id', $round->round_id)->where('status', 'pending')->exists();
+        $shouldHouseWin = $hasBets && HouseProfitService::shouldHouseWin($setting);
 
         // 1. Determine Winner (1st Place)
         $winnerId = null;
@@ -290,9 +292,11 @@ class HorseRacingEngine
             $winnerId = (int) $round->manual_winner_id;
         } elseif ($setting->horse_racing_manual_winner !== null && $setting->horse_racing_manual_winner >= 1 && $setting->horse_racing_manual_winner <= 6) {
             $winnerId = (int) $setting->horse_racing_manual_winner;
-        } elseif ($mode === 'admin_profit') {
+        } elseif ($mode === 'admin_profit' || ($hasBets && $shouldHouseWin)) {
+            // 75% - 80% House Profit: Pick horse with lowest payout liability
             $winnerId = self::determineLeastLiabilityWinner($round->round_id, $horses);
         } else {
+            // 20% - 25% Choti Winning / Natural: Weighted pick by horse odds
             $winnerId = self::pickWeightedHorse($horses);
         }
 
@@ -382,12 +386,15 @@ class HorseRacingEngine
 
                 if ($betWon) {
                     $multiplier = (float) $bet->odds;
-                    $payout = round((float) $bet->bet_amount * $multiplier, 2);
-                    $netProfit = round($payout - (float) $bet->bet_amount, 2);
+                    $payoutDetails = GamePayoutService::calculate($bet->bet_amount, $multiplier);
+                    $payout = (float) $payoutDetails['player_payout'];
+                    $netProfit = (float) $payoutDetails['net_profit'];
+                    $commissionAmount = (float) $payoutDetails['commission_amount'];
 
                     $bet->status = 'won';
                     $bet->payout_amount = $payout;
                     $bet->net_profit = $netProfit;
+                    $bet->commission_amount = $commissionAmount;
                     $bet->save();
 
                     $user = User::where('id', $bet->user_id)->lockForUpdate()->first();
@@ -397,6 +404,7 @@ class HorseRacingEngine
                         $user->balance = $balAfter;
                         $user->save();
 
+                        $feeNote = ($commissionAmount > 0) ? " (Fee: ₹{$commissionAmount})" : '';
                         Transaction::create([
                             'user_id' => $user->id,
                             'type' => 'bet_won',
@@ -404,7 +412,7 @@ class HorseRacingEngine
                             'balance_before' => $balBefore,
                             'balance_after' => $balAfter,
                             'status' => 'approved',
-                            'admin_notes' => "Horse Racing Won Round: {$round->round_id} | #{$bet->horse_id} {$bet->horse_name} ({$bet->bet_type})",
+                            'admin_notes' => "Horse Racing Won Round: {$round->round_id} | #{$bet->horse_id} {$bet->horse_name} ({$bet->bet_type}){$feeNote}",
                         ]);
                     }
 
@@ -413,6 +421,7 @@ class HorseRacingEngine
                     $bet->status = 'lost';
                     $bet->payout_amount = 0.00;
                     $bet->net_profit = -1 * (float) $bet->bet_amount;
+                    $bet->commission_amount = 0.00;
                     $bet->save();
                 }
             }

@@ -114,15 +114,17 @@ class CricketSportsTest extends TestCase
         $settleResult = $engine->settleMarket($market->id, $runnerWinner->id);
         $this->assertTrue($settleResult['success']);
 
-        // Check user won: 400 + 400 (100 * 4.00) = 800
+        // Check user won: Stake 100 * 4.00 = 400 gross. Profit 300 - 10% fee (30) = 270 net profit. Total payout 370.
+        // Balance before: 400 + 370 = 770
         $user->refresh();
-        $this->assertEquals(800, (float) $user->balance);
+        $this->assertEquals(770.00, (float) $user->balance);
 
         $this->assertDatabaseHas('sports_bets', [
             'user_id' => $user->id,
             'runner_id' => $runnerWinner->id,
             'status' => 'won',
-            'win_amount' => 400.00,
+            'win_amount' => 370.00,
+            'commission_amount' => 30.00,
         ]);
     }
 }

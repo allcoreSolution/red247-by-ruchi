@@ -24,6 +24,7 @@ class SportsBet extends Model
         'odds',
         'potential_payout',
         'win_amount',
+        'commission_amount',
         'status',
         'settled_at',
     ];
@@ -33,6 +34,7 @@ class SportsBet extends Model
         'odds' => 'float',
         'potential_payout' => 'float',
         'win_amount' => 'float',
+        'commission_amount' => 'float',
         'settled_at' => 'datetime',
     ];
 
@@ -56,4 +58,3 @@ class SportsBet extends Model
         return $this->belongsTo(SportsRunner::class, 'runner_id');
     }
 }
-

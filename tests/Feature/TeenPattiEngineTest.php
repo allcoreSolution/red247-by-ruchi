@@ -183,14 +183,16 @@ class TeenPattiEngineTest extends TestCase
 
         $betA->refresh();
         $this->assertEquals('won', $betA->status);
-        $this->assertEquals(97.50, (float) $betA->payout_amount); // 50 * 1.95 = 97.50
+        // Gross win = 50 * 1.95 = 97.50. Profit = 47.50. 10% Fee = 4.75. Net payout = 92.75
+        $this->assertEquals(92.75, (float) $betA->payout_amount);
+        $this->assertEquals(4.75, (float) $betA->commission_amount);
 
         $betB->refresh();
         $this->assertEquals('lost', $betB->status);
         $this->assertEquals(0.00, (float) $betB->payout_amount);
 
         $userA->refresh();
-        $this->assertEquals(197.50, (float) $userA->balance); // 100 + 97.50
+        $this->assertEquals(192.75, (float) $userA->balance); // 100 + 92.75
 
         $userB->refresh();
         $this->assertEquals(100.00, (float) $userB->balance);
@@ -198,7 +200,7 @@ class TeenPattiEngineTest extends TestCase
         $this->assertDatabaseHas('transactions', [
             'user_id' => $userA->id,
             'type' => 'bet_won',
-            'amount' => 97.50,
+            'amount' => 92.75,
         ]);
     }
 

@@ -220,7 +220,7 @@ class AndarBaharEngine
                 $lockedRound->winning_side = $sim['winning_side'];
                 $lockedRound->winning_card = $sim['winning_card'];
                 $lockedRound->total_cards_dealt = $sim['total_cards_dealt'];
-            } elseif (! $lockedRound->is_manual && ($setting->auto_result_mode ?? true)) {
+            } elseif (! $lockedRound->is_manual && HouseProfitService::shouldHouseWin($setting)) {
                 // Auto-pilot profit optimization: pick side with least payout liability
                 $hasPendingBets = AndarBaharBet::where('round_id', $lockedRound->round_id)
                     ->where('status', 'pending')
@@ -228,7 +228,12 @@ class AndarBaharEngine
 
                 if ($hasPendingBets) {
                     $exposure = self::calculateExposure($lockedRound);
-                    $safestSide = $exposure['safest_side'];
+                    $safestSide = HouseProfitService::selectWinningOutcome(
+                        ['andar', 'bahar'],
+                        ['andar' => (float) ($exposure['andar_payout'] ?? 0), 'bahar' => (float) ($exposure['bahar_payout'] ?? 0)],
+                        ['andar' => (float) ($exposure['andar_total'] ?? 0), 'bahar' => (float) ($exposure['bahar_total'] ?? 0)],
+                        true
+                    );
                     if ($lockedRound->winning_side !== $safestSide) {
                         $sim = self::simulateGame($safestSide, $lockedRound->joker_card);
                         $lockedRound->dealt_cards = $sim['dealt_cards'];

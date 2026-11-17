@@ -201,19 +201,16 @@ class VortexEngine
 
             // 1. Check Admin Control Settings (Force Bust / Trap / Max Cap)
             $setting = AdminSetting::current();
-            $mode = $setting->vortex_control_mode ?? 'fair';
+            $mode = $setting->vortex_control_mode ?? 'house_trap';
             $forceBust = false;
 
-            if ($mode === 'house_trap') {
+            if ($mode === 'house_trap' || $mode === 'fair') {
                 if ((float) $setting->vortex_max_multiplier_cap > 0 && (float) $game->current_multiplier >= (float) $setting->vortex_max_multiplier_cap) {
                     $forceBust = true;
                 }
 
-                if (! $forceBust && (float) $setting->vortex_rigged_rate > 0) {
-                    $roll = mt_rand(1, 10000) / 100.0;
-                    if ($roll <= (float) $setting->vortex_rigged_rate) {
-                        $forceBust = true;
-                    }
+                if (! $forceBust && HouseProfitService::shouldHouseWin($setting)) {
+                    $forceBust = true;
                 }
             }
 

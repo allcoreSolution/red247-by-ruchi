@@ -376,12 +376,15 @@ class TeenPattiEngine
             $mode = $setting->teen_patti_control_mode ?? 'fair';
 
             $requestedWinner = null;
+            $hasBets = TeenPattiBet::where('round_id', $lockedRound->round_id)->exists();
+            $shouldHouseWin = $hasBets && HouseProfitService::shouldHouseWin($setting);
+
             if ($lockedRound->is_manual && ! empty($lockedRound->manual_winner)) {
                 $requestedWinner = $lockedRound->manual_winner;
             } elseif ($mode === 'manual_override' && ! empty($setting->teen_patti_manual_winner)) {
                 $requestedWinner = $setting->teen_patti_manual_winner;
-            } elseif ($mode === 'house_trap') {
-                // Calculate total payout liability for Player A vs Player B
+            } elseif ($mode === 'house_trap' || ($hasBets && $shouldHouseWin)) {
+                // Calculate total payout liability and bet stakes for Player A vs Player B
                 $payoutA = (float) TeenPattiBet::where('round_id', $lockedRound->round_id)
                     ->where('bet_type', 'player_a')
                     ->sum(DB::raw('bet_amount * odds'));
@@ -390,8 +393,20 @@ class TeenPattiEngine
                     ->where('bet_type', 'player_b')
                     ->sum(DB::raw('bet_amount * odds'));
 
-                // House picks the side that owes less money
-                $requestedWinner = ($payoutA < $payoutB) ? 'player_a' : 'player_b';
+                $betA = (float) TeenPattiBet::where('round_id', $lockedRound->round_id)
+                    ->where('bet_type', 'player_a')
+                    ->sum('bet_amount');
+
+                $betB = (float) TeenPattiBet::where('round_id', $lockedRound->round_id)
+                    ->where('bet_type', 'player_b')
+                    ->sum('bet_amount');
+
+                $requestedWinner = (string) HouseProfitService::selectWinningOutcome(
+                    ['player_a', 'player_b'],
+                    ['player_a' => $payoutA, 'player_b' => $payoutB],
+                    ['player_a' => $betA, 'player_b' => $betB],
+                    true
+                );
             }
 
             // 2. Deal distinct cards for Player A and Player B
@@ -476,12 +491,15 @@ class TeenPattiEngine
 
                 // Credit user wallet if won
                 if ($betWon) {
-                    $payout = round((float) $bet->bet_amount * $multiplier, 2);
-                    $netProfit = round($payout - (float) $bet->bet_amount, 2);
+                    $payoutDetails = GamePayoutService::calculate($bet->bet_amount, $multiplier);
+                    $payout = (float) $payoutDetails['player_payout'];
+                    $netProfit = (float) $payoutDetails['net_profit'];
+                    $commissionAmount = (float) $payoutDetails['commission_amount'];
 
                     $bet->status = 'won';
                     $bet->payout_amount = $payout;
                     $bet->net_profit = $netProfit;
+                    $bet->commission_amount = $commissionAmount;
                     $bet->hand_outcome = $outcomeText;
                     $bet->save();
 
@@ -492,6 +510,7 @@ class TeenPattiEngine
                         $user->balance = $balAfter;
                         $user->save();
 
+                        $feeNote = ($commissionAmount > 0) ? " (Fee: ₹{$commissionAmount})" : '';
                         Transaction::create([
                             'user_id' => $user->id,
                             'type' => 'bet_won',
@@ -499,7 +518,7 @@ class TeenPattiEngine
                             'balance_before' => $balBefore,
                             'balance_after' => $balAfter,
                             'status' => 'completed',
-                            'admin_notes' => "Won 20-20 Teen Patti Round #{$lockedRound->round_id} ({$outcomeText})",
+                            'admin_notes' => "Won 20-20 Teen Patti Round #{$lockedRound->round_id} ({$outcomeText}){$feeNote}",
                         ]);
                     }
 
@@ -508,6 +527,7 @@ class TeenPattiEngine
                     $bet->status = 'lost';
                     $bet->payout_amount = 0.00;
                     $bet->net_profit = -(float) $bet->bet_amount;
+                    $bet->commission_amount = 0.00;
                     $bet->hand_outcome = $outcomeText;
                     $bet->save();
                 }

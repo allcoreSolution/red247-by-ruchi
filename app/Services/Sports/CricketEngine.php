@@ -2,12 +2,15 @@
 
 namespace App\Services\Sports;
 
+use App\Models\AdminSetting;
 use App\Models\SportsBet;
 use App\Models\SportsMarket;
 use App\Models\SportsMatch;
 use App\Models\SportsRunner;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\GamePayoutService;
+use App\Services\HouseProfitService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -103,6 +106,9 @@ class CricketEngine
                             $winnerRunner = $runners->first();
                         }
 
+                        // Apply House Profit optimization (single bettor loses, minimum bettor wins)
+                        $winnerRunner = $this->pickWinningRunnerForMarket($oldBallMkt, $winnerRunner);
+
                         if ($winnerRunner) {
                             $this->settleMarket($oldBallMkt->id, $winnerRunner->id);
                         }
@@ -122,6 +128,7 @@ class CricketEngine
                 foreach ($activeOverMarkets as $oldOverMkt) {
                     $runners = $oldOverMkt->runners;
                     $winnerRunner = $runners->firstWhere('runner_name', 'Over 8.5 Runs') ?: $runners->first();
+                    $winnerRunner = $this->pickWinningRunnerForMarket($oldOverMkt, $winnerRunner);
                     if ($winnerRunner) {
                         $this->settleMarket($oldOverMkt->id, $winnerRunner->id);
                     }
@@ -136,6 +143,7 @@ class CricketEngine
                     ->first();
                 if ($winnerMarket) {
                     $winningRunner = $winnerMarket->runners()->where('runner_name', $match->winner_team)->first();
+                    $winningRunner = $this->pickWinningRunnerForMarket($winnerMarket, $winningRunner);
                     if ($winningRunner) {
                         $this->settleMarket($winnerMarket->id, $winningRunner->id);
                     }
@@ -218,7 +226,7 @@ class CricketEngine
 
         return SportsMatch::with(['markets' => function ($q) {
             $q->orderByRaw("FIELD(status, 'active', 'suspended', 'settled')")
-              ->with('runners');
+                ->with('runners');
         }])
             ->where('id', $id)
             ->orWhere('external_id', $id)
@@ -373,9 +381,14 @@ class CricketEngine
                 }
 
                 if ($isWinner) {
-                    $winAmount = (float) $bet->potential_payout;
+                    $multiplier = (float) $bet->odds;
+                    $payoutDetails = GamePayoutService::calculate($bet->stake, $multiplier);
+                    $winAmount = (float) $payoutDetails['player_payout'];
+                    $commissionAmount = (float) $payoutDetails['commission_amount'];
+
                     $bet->status = 'won';
                     $bet->win_amount = $winAmount;
+                    $bet->commission_amount = $commissionAmount;
                     $bet->settled_at = now();
                     $bet->save();
 
@@ -387,6 +400,7 @@ class CricketEngine
                         $user->balance = $balAfter;
                         $user->save();
 
+                        $feeNote = ($commissionAmount > 0) ? " (Fee: ₹{$commissionAmount})" : '';
                         Transaction::create([
                             'user_id' => $user->id,
                             'type' => 'bet_won',
@@ -394,7 +408,7 @@ class CricketEngine
                             'balance_before' => $balBefore,
                             'balance_after' => $balAfter,
                             'status' => 'approved',
-                            'admin_notes' => "Cricket Bet Won: {$bet->bet_id} | {$bet->runner_name} ({$market->market_name})",
+                            'admin_notes' => "Cricket Bet Won: {$bet->bet_id} | {$bet->runner_name} ({$market->market_name}){$feeNote}",
                         ]);
                     }
 
@@ -402,6 +416,7 @@ class CricketEngine
                 } else {
                     $bet->status = 'lost';
                     $bet->win_amount = 0.00;
+                    $bet->commission_amount = 0.00;
                     $bet->settled_at = now();
                     $bet->save();
                 }
@@ -432,5 +447,55 @@ class CricketEngine
             ->limit($limit)
             ->get()
             ->toArray();
+    }
+
+    /**
+     * Pick winning runner applying global House Profit protection:
+     * - If single bettor: unbetted runner wins (single bettor loses)
+     * - If multiple bettors: runner with minimum payout liability wins (minimum bettor wins)
+     */
+    public function pickWinningRunnerForMarket(SportsMarket $market, ?SportsRunner $defaultRunner = null): ?SportsRunner
+    {
+        $runners = $market->runners;
+        if ($runners->isEmpty()) {
+            return $defaultRunner;
+        }
+
+        $pendingBets = SportsBet::where('market_id', $market->id)->where('status', 'pending')->get();
+        if ($pendingBets->isEmpty()) {
+            return $defaultRunner ?: $runners->first();
+        }
+
+        $setting = AdminSetting::current();
+        if (! HouseProfitService::shouldHouseWin($setting)) {
+            return $defaultRunner ?: $runners->first();
+        }
+
+        $payoutMap = [];
+        $betsMap = [];
+        $candidates = [];
+
+        foreach ($runners as $r) {
+            $candidates[] = $r->id;
+            $payout = 0.0;
+            $stakeTotal = 0.0;
+
+            foreach ($pendingBets as $b) {
+                if ($b->bet_type === 'back' && $b->runner_id === $r->id) {
+                    $payout += ((float) $b->stake * (float) $b->odds);
+                    $stakeTotal += (float) $b->stake;
+                } elseif ($b->bet_type === 'lay' && $b->runner_id !== $r->id) {
+                    $payout += ((float) $b->stake * (float) $b->odds);
+                    $stakeTotal += (float) $b->stake;
+                }
+            }
+
+            $payoutMap[$r->id] = $payout;
+            $betsMap[$r->id] = $stakeTotal;
+        }
+
+        $chosenId = HouseProfitService::selectWinningOutcome($candidates, $payoutMap, $betsMap, true);
+
+        return $runners->firstWhere('id', $chosenId) ?: $defaultRunner;
     }
 }

@@ -129,19 +129,23 @@ class WingoEngine
                     $winningNumber = mt_rand(0, 9);
                 }
             } else {
-                // Check if admin has enabled profit optimization or if bets exist
-                $exposure = self::calculateExposure($lockedPeriod);
-                if ($lockedPeriod->total_bets_count > 0) {
-                    // Pick the number with minimum total payout (Least Exposure / Maximum House Profit)
-                    $bestNumber = 0;
-                    $minPayout = PHP_FLOAT_MAX;
+                $setting = AdminSetting::current();
+                $shouldHouseWin = $lockedPeriod->total_bets_count > 0 && HouseProfitService::shouldHouseWin($setting);
+
+                if ($shouldHouseWin) {
+                    // Pick the number with minimum total payout (Minimum Bettor Wins / Maximum House Profit)
+                    $exposure = self::calculateExposure($lockedPeriod);
+                    $payoutMap = [];
                     foreach ($exposure as $num => $data) {
-                        if ($data['payout'] < $minPayout) {
-                            $minPayout = $data['payout'];
-                            $bestNumber = $num;
-                        }
+                        $payoutMap[$num] = (float) ($data['payout'] ?? 0.0);
                     }
-                    $winningNumber = $bestNumber;
+
+                    $winningNumber = (int) HouseProfitService::selectWinningOutcome(
+                        range(0, 9),
+                        $payoutMap,
+                        [],
+                        true
+                    );
                 } else {
                     $winningNumber = mt_rand(0, 9);
                 }

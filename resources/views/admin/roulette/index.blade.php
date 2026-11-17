@@ -203,6 +203,42 @@
 
                     <div class="row g-2 mb-3">
                         <div class="col-6">
+                            <label class="form-label small fw-bold text-danger">Red Multiplier (x)</label>
+                            <input type="number" name="roulette_red_multiplier" class="form-control fw-bold border-danger border-opacity-50" value="{{ (float)($setting->roulette_red_multiplier ?? 5.00) }}" min="1" max="100" step="0.1">
+                            <div class="form-text small text-muted">User requested: 5x</div>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold text-dark">Black Multiplier (x)</label>
+                            <input type="number" name="roulette_black_multiplier" class="form-control fw-bold border-dark border-opacity-50" value="{{ (float)($setting->roulette_black_multiplier ?? 7.00) }}" min="1" max="100" step="0.1">
+                            <div class="form-text small text-muted">User requested: 7x</div>
+                        </div>
+                    </div>
+
+                    <div class="p-2 mb-3 rounded-3 bg-light border">
+                        <label class="form-label small fw-bold text-primary mb-1">
+                            <i class="fa-solid fa-chart-pie me-1"></i> Probability Pattern Weights (%)
+                        </label>
+                        <div class="row g-1">
+                            <div class="col-4">
+                                <label class="small text-danger fw-bold">Red %</label>
+                                <input type="number" name="roulette_red_weight" class="form-control form-control-sm fw-bold text-danger" value="{{ (float)($setting->roulette_red_weight ?? 70.00) }}" min="0" max="100" step="1">
+                            </div>
+                            <div class="col-4">
+                                <label class="small text-dark fw-bold">Black %</label>
+                                <input type="number" name="roulette_black_weight" class="form-control form-control-sm fw-bold text-dark" value="{{ (float)($setting->roulette_black_weight ?? 29.00) }}" min="0" max="100" step="1">
+                            </div>
+                            <div class="col-4">
+                                <label class="small text-success fw-bold">0 Green %</label>
+                                <input type="number" name="roulette_green_weight" class="form-control form-control-sm fw-bold text-success" value="{{ (float)($setting->roulette_green_weight ?? 1.00) }}" min="0" max="100" step="0.1">
+                            </div>
+                        </div>
+                        <div class="form-text small mt-1 text-muted" style="font-size: 0.75rem;">
+                            Pattern: Maximum Red (70%), Minimum Black (29%), Ultra-rare 0 Green (1%).
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
                             <label class="form-label small fw-bold text-muted">Min Bet (₹)</label>
                             <input type="number" name="roulette_min_bet" class="form-control fw-bold" value="{{ (float)$setting->roulette_min_bet }}" min="1" step="1">
                         </div>

@@ -196,6 +196,68 @@
                             <div class="form-text small">Deducted from winning profit across all games. E.g. 10% on 2x win (₹100 bet + ₹100 profit) gives ₹90 profit to player (₹190 total payout) and ₹10 to admin.</div>
                         </div>
 
+                        <!-- GLOBAL HOUSE PROFIT CONTROLLING BOX -->
+                        <div class="col-12 my-2">
+                            <div class="card border border-primary bg-primary bg-opacity-10 rounded-3 p-3">
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                            <i class="fa-solid fa-shield-halved fs-5"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0 fw-bold text-primary">Global House Profit &amp; Minimum Payout Controlling</h6>
+                                            <small class="text-muted">Master control applied globally across all 11 games in the project</small>
+                                        </div>
+                                    </div>
+                                    <div class="form-check form-switch fs-5">
+                                        <input class="form-check-input" type="checkbox" id="autoResultMode" name="auto_result_mode" value="1" {{ old('auto_result_mode', $setting->auto_result_mode ?? true) ? 'checked' : '' }}>
+                                        <label class="form-check-label fs-6 fw-bold text-dark" for="autoResultMode">Active Protection</label>
+                                    </div>
+                                </div>
+
+                                <div class="row g-3 align-items-center mt-1">
+                                    <div class="col-md-5">
+                                        <label for="houseProfitRate" class="form-label fw-bold small text-dark mb-1">
+                                            House Profit Target Rate (%)
+                                        </label>
+                                        <div class="input-group">
+                                            <input type="number" step="0.5" min="0" max="100" class="form-control fw-bold text-primary font-monospace fs-5" id="houseProfitRate" name="house_profit_rate" value="{{ old('house_profit_rate', $setting->house_profit_rate ?? 78.00) }}" required>
+                                            <span class="input-group-text bg-primary text-white fw-bold">% Rate</span>
+                                        </div>
+                                        <div class="d-flex gap-1 mt-1 flex-wrap">
+                                            <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2 small" onclick="document.getElementById('houseProfitRate').value='75.00'">75%</button>
+                                            <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2 small" onclick="document.getElementById('houseProfitRate').value='80.00'">80%</button>
+                                            <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2 small" onclick="document.getElementById('houseProfitRate').value='90.00'">90%</button>
+                                            <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2 small" onclick="document.getElementById('houseProfitRate').value='95.00'">95%</button>
+                                            <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 small fw-bold" onclick="document.getElementById('houseProfitRate').value='100.00'">100% (Strict)</button>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-7">
+                                        <div class="row g-2">
+                                            <div class="col-sm-6">
+                                                <div class="bg-white rounded p-2 border shadow-sm h-100">
+                                                    <span class="badge bg-danger mb-1"><i class="fa-solid fa-user me-1"></i>Single Bettor (Solo)</span>
+                                                    <div class="small fw-bold text-dark">User Will Always Lose</div>
+                                                    <div class="text-muted" style="font-size: 0.72rem;">Jab ek time pe 1 person bet lagata hai, toh wo 100% lost hota hai (house unbetted outcome choose karta hai).</div>
+                                                </div>
+                                            </div>
+                                            <div class="col-sm-6">
+                                                <div class="bg-white rounded p-2 border shadow-sm h-100">
+                                                    <span class="badge bg-success mb-1"><i class="fa-solid fa-users me-1"></i>Multiple Bettors</span>
+                                                    <div class="small fw-bold text-dark">Minimum Rupees Bettor Wins</div>
+                                                    <div class="text-muted" style="font-size: 0.72rem;">Jab kyi log ek sath bet lagate hain, toh sabse kam rupees jisne lagaye hain wahi jeetega, baaki sabhi lost honge.</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mt-2 text-muted" style="font-size: 0.75rem;">
+                                    <i class="fa-solid fa-circle-check text-success me-1"></i>
+                                    <strong>Globally Active on All 11 Games:</strong> 2 Digit Slot, WinGo Color, Andar Bahar, Aviator, Mines, Vortex Wheel, Teen Patti, Dragon Tiger, Roulette, Horse Racing, and Cricket Sports.
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="col-md-6">
                             <label for="referralCommissionPercent" class="form-label fw-bold small text-muted">
                                 <i class="fa-solid fa-users text-warning me-1"></i> First Deposit Referral Bonus to Parent

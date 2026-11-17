@@ -20,6 +20,7 @@ class RouletteBet extends Model
         'odds',
         'payout_amount',
         'net_profit',
+        'commission_amount',
         'status',
     ];
 
@@ -30,6 +31,7 @@ class RouletteBet extends Model
             'odds' => 'decimal:2',
             'payout_amount' => 'decimal:2',
             'net_profit' => 'decimal:2',
+            'commission_amount' => 'decimal:2',
         ];
     }
 

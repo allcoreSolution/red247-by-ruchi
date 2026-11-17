@@ -198,8 +198,10 @@ class HorseRacingEngineTest extends TestCase
 
         $bet1->refresh();
         $this->assertEquals('won', $bet1->status);
-        $this->assertEquals(340.00, (float) $bet1->payout_amount);
-        $this->assertEquals(240.00, (float) $bet1->net_profit);
+        // Gross win = 340. Profit = 240. 10% Fee = 24. Net payout = 316
+        $this->assertEquals(316.00, (float) $bet1->payout_amount);
+        $this->assertEquals(216.00, (float) $bet1->net_profit);
+        $this->assertEquals(24.00, (float) $bet1->commission_amount);
 
         $bet2->refresh();
         $this->assertEquals('lost', $bet2->status);
@@ -208,15 +210,17 @@ class HorseRacingEngineTest extends TestCase
 
         $bet3->refresh();
         $this->assertEquals('won', $bet3->status);
-        $this->assertEquals(190.00, (float) $bet3->payout_amount);
-        $this->assertEquals(90.00, (float) $bet3->net_profit);
+        // Gross win = 190. Profit = 90. 10% Fee = 9. Net payout = 181
+        $this->assertEquals(181.00, (float) $bet3->payout_amount);
+        $this->assertEquals(81.00, (float) $bet3->net_profit);
+        $this->assertEquals(9.00, (float) $bet3->commission_amount);
 
-        // Player received 340 + 190 = 530 credited
+        // Player received 316 + 181 = 497 credited
         $this->player->refresh();
-        $this->assertEquals($initialBalance + 530.00, (float) $this->player->balance);
+        $this->assertEquals($initialBalance + 497.00, (float) $this->player->balance);
 
         // Total payouts on round
-        $this->assertEquals(530.00, (float) $round->total_payout_amount);
+        $this->assertEquals(497.00, (float) $round->total_payout_amount);
     }
 
     public function test_manual_admin_winner_setting_is_applied_and_cleared(): void

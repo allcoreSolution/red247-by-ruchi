@@ -577,8 +577,8 @@
         </div>
 
         @if($bets->hasPages())
-            <div class="p-3 border-top">
-                {{ $bets->links() }}
+            <div class="card-footer bg-light bg-opacity-50 border-top py-3 px-4">
+                {{ $bets->links('pagination::bootstrap-5') }}
             </div>
         @endif
     </div>

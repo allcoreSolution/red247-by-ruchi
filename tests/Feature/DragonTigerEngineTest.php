@@ -117,12 +117,13 @@ class DragonTigerEngineTest extends TestCase
         $this->assertEquals('completed', $round->status);
         $this->assertEquals('dragon', $round->winner);
 
-        // 100 * 1.95 = 195 payout
-        $this->assertEquals(1095.00, $user->fresh()->balance);
+        // 100 * 1.95 = 195 gross. Profit = 95. 10% Fee = 9.50. Net payout = 185.50
+        $this->assertEquals(1085.50, (float) $user->fresh()->balance);
 
         $bet = DragonTigerBet::where('user_id', $user->id)->first();
         $this->assertEquals('won', $bet->status);
-        $this->assertEquals(195.00, (float) $bet->payout_amount);
+        $this->assertEquals(185.50, (float) $bet->payout_amount);
+        $this->assertEquals(9.50, (float) $bet->commission_amount);
     }
 
     public function test_settlement_tie_gives_half_refund_to_dragon_and_tiger(): void
@@ -155,4 +156,3 @@ class DragonTigerEngineTest extends TestCase
         $this->assertEquals(50.00, (float) $bet->payout_amount);
     }
 }
-

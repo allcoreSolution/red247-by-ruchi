@@ -124,6 +124,82 @@ class LotteryEngine
     }
 
     /**
+     * Generate numbers optimizing for house profit (75-80% minimum liability) while allowing occasional wins (20-25%).
+     */
+    public static function generateOptimized10Numbers(string $dateStr, string $slotTime, bool $forceHouseProfit = true): array
+    {
+        $bets = Bet::where('result_date', $dateStr)
+            ->where('slot_time', $slotTime)
+            ->get();
+
+        if ($bets->isEmpty()) {
+            return self::generate10Numbers($dateStr, $slotTime);
+        }
+
+        $betsBySlot = $bets->groupBy('slot_key');
+        $numbers = [];
+
+        foreach (self::SLOT_KEYS as $key) {
+            $slotBets = $betsBySlot->get($key, collect());
+
+            if ($slotBets->isEmpty()) {
+                // If no bets on this slot, use natural generation
+                $defaultNums = self::generate10Numbers($dateStr, $slotTime);
+                $numbers[$key] = $defaultNums[$key] ?? '00';
+
+                continue;
+            }
+
+            // Calculate liability for each candidate number 00-99
+            $liabilities = [];
+            for ($i = 0; $i < 100; $i++) {
+                $numStr = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+                $liabilities[$numStr] = 0.00;
+            }
+
+            foreach ($slotBets as $b) {
+                $chosen = str_pad((string) $b->chosen_number, 2, '0', STR_PAD_LEFT);
+                if (isset($liabilities[$chosen])) {
+                    $liabilities[$chosen] += ((float) $b->amount * (float) $b->win_multiplier);
+                }
+            }
+
+            $bettedNumbers = array_keys(array_filter($liabilities, fn ($l) => $l > 0.0));
+            $totalBettedCount = count($bettedNumbers);
+
+            if ($forceHouseProfit) {
+                if ($totalBettedCount === 1) {
+                    // Single bettor: user must LOSE (pick an unbetted number with zero liability)
+                    $zeroLiability = array_keys(array_filter($liabilities, fn ($l) => $l == 0.0));
+                    $numbers[$key] = ! empty($zeroLiability) ? $zeroLiability[array_rand($zeroLiability)] : '00';
+                } elseif ($totalBettedCount > 1) {
+                    // Multiple bettors: minimum rupees bettor WINS!
+                    $bettedLiabilities = array_intersect_key($liabilities, array_flip($bettedNumbers));
+                    asort($bettedLiabilities);
+                    $minL = reset($bettedLiabilities);
+                    $minCandidates = array_keys(array_filter($bettedLiabilities, fn ($v) => abs($v - $minL) < 0.001));
+                    $numbers[$key] = (string) $minCandidates[array_rand($minCandidates)];
+                } else {
+                    $numbers[$key] = str_pad((string) mt_rand(0, 99), 2, '0', STR_PAD_LEFT);
+                }
+            } else {
+                // Natural round: allow small win or natural number
+                $positiveLiabilities = array_filter($liabilities, fn ($l) => $l > 0.0);
+                if (! empty($positiveLiabilities)) {
+                    asort($positiveLiabilities);
+                    $smallestWinning = array_slice($positiveLiabilities, 0, 3, true);
+                    $keys = array_keys($smallestWinning);
+                    $numbers[$key] = (string) $keys[array_rand($keys)];
+                } else {
+                    $numbers[$key] = str_pad((string) mt_rand(0, 99), 2, '0', STR_PAD_LEFT);
+                }
+            }
+        }
+
+        return $numbers;
+    }
+
+    /**
      * Generates or fetches result for a slot, saves to DB, and processes payouts.
      */
     public static function publishResultAndProcessPayouts(string $slotTime, string $resultDate, ?array $overrideNumbers = null, ?int $adminId = null): Result
@@ -144,7 +220,8 @@ class LotteryEngine
                 if ($result && $result->is_manual) {
                     $numbers = $result->getNumbersArray();
                 } else {
-                    $numbers = self::generate10Numbers($resultDate, $slotTime);
+                    $shouldHouseWin = HouseProfitService::shouldHouseWin($setting);
+                    $numbers = self::generateOptimized10Numbers($resultDate, $slotTime, $shouldHouseWin);
                 }
             }
 

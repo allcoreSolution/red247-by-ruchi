@@ -22,6 +22,9 @@ class RouletteAdminController extends Controller
         /** @var RouletteRound $round */
         $round = $roundData['round_model'];
 
+        $setting = AdminSetting::current();
+        $oddsTable = RouletteEngine::getBetOdds($setting);
+
         // Bets placed on active round
         $activeBets = RouletteBet::with('user')
             ->where('round_id', $round->round_id)
@@ -34,7 +37,7 @@ class RouletteAdminController extends Controller
             $liability = 0.00;
             foreach ($activeBets as $b) {
                 if (RouletteEngine::evaluateBetOutcome($b->bet_type, $b->bet_value, $i)) {
-                    $multiplier = (float) ($b->odds ?: (RouletteEngine::BET_ODDS[$b->bet_type] ?? 1.0));
+                    $multiplier = (float) ($b->odds ?: ($oddsTable[$b->bet_type] ?? (RouletteEngine::BET_ODDS[$b->bet_type] ?? 1.0)));
                     $liability += ((float) $b->bet_amount * $multiplier);
                 }
             }
@@ -51,8 +54,6 @@ class RouletteAdminController extends Controller
             ->orderBy('id', 'desc')
             ->limit(50)
             ->get();
-
-        $setting = AdminSetting::current();
 
         $totalPool = (float) $activeBets->sum('bet_amount');
 
@@ -158,6 +159,11 @@ class RouletteAdminController extends Controller
             'roulette_max_bet' => ['required', 'numeric', 'gte:roulette_min_bet'],
             'roulette_round_duration' => ['required', 'integer', 'min:10', 'max:120'],
             'roulette_control_mode' => ['required', 'in:fair,admin_profit,manual'],
+            'roulette_red_multiplier' => ['nullable', 'numeric', 'min:1', 'max:100'],
+            'roulette_black_multiplier' => ['nullable', 'numeric', 'min:1', 'max:100'],
+            'roulette_red_weight' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'roulette_black_weight' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'roulette_green_weight' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ]);
 
         $setting = AdminSetting::current();

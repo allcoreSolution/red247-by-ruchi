@@ -207,7 +207,7 @@ class MinesEngine
             // Admin Control Interception (House advantage / Rigged traps / Step limit)
             if (! $hitMine) {
                 $setting = AdminSetting::current();
-                $mode = $setting->mines_control_mode ?? 'fair';
+                $mode = $setting->mines_control_mode ?? 'house_trap';
                 $forceBlast = false;
 
                 if ($mode === 'step_limit' && (int) $setting->mines_force_blast_step > 0) {
@@ -215,7 +215,7 @@ class MinesEngine
                     if ($nextStep > (int) $setting->mines_force_blast_step) {
                         $forceBlast = true;
                     }
-                } elseif ($mode === 'house_trap') {
+                } elseif ($mode === 'house_trap' || $mode === 'fair') {
                     $nextStep = (int) $game->current_step + 1;
                     $nextMultiplier = self::calculateMultiplier((int) $game->mines_count, $nextStep);
 
@@ -224,12 +224,9 @@ class MinesEngine
                         $forceBlast = true;
                     }
 
-                    // Check rigged chance
-                    if (! $forceBlast && (float) $setting->mines_rigged_rate > 0) {
-                        $roll = mt_rand(1, 10000) / 100.0;
-                        if ($roll <= (float) $setting->mines_rigged_rate) {
-                            $forceBlast = true;
-                        }
+                    // Check house profit protection
+                    if (! $forceBlast && HouseProfitService::shouldHouseWin($setting)) {
+                        $forceBlast = true;
                     }
                 }
 

@@ -185,4 +185,43 @@ class AdminBetsTest extends TestCase
         $responseFilter->assertStatus(200);
         $responseFilter->assertSee('50,000.00');
     }
+
+    public function test_admin_bets_pagination_renders_bootstrap_five_properly(): void
+    {
+        $player = User::factory()->create();
+
+        $round = RouletteRound::create([
+            'round_id' => 'ROU_20261028_PAG',
+            'start_time' => now(),
+            'end_time' => now()->addSeconds(20),
+            'status' => 'completed',
+            'winning_number' => 10,
+            'winning_color' => 'black',
+            'seed_hash' => 'hash',
+            'server_seed' => 'seed',
+        ]);
+
+        // Create 30 bets to trigger pagination (perPage is 25)
+        for ($i = 1; $i <= 30; $i++) {
+            RouletteBet::create([
+                'round_id' => $round->round_id,
+                'user_id' => $player->id,
+                'bet_id' => 'BET-ROU-PAG-'.$i,
+                'bet_type' => 'black',
+                'bet_value' => 'black',
+                'bet_amount' => 100,
+                'odds' => 2.0,
+                'status' => 'lost',
+            ]);
+        }
+
+        $response = $this->actingAs($this->admin)->get(route('admin.bets.index'));
+        $response->assertStatus(200);
+        // Ensure Bootstrap 5 pagination classes are present
+        $response->assertSee('pagination');
+        $response->assertSee('page-item');
+        $response->assertSee('page-link');
+        $response->assertSee('Showing');
+        $response->assertSee('results');
+    }
 }
