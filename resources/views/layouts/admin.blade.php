@@ -208,41 +208,54 @@
         .pagination {
             margin-bottom: 0;
             gap: 4px;
+            display: flex;
+            align-items: center;
         }
         .pagination .page-item .page-link {
-            border-radius: 8px;
-            border: 1px solid #e2e8f0;
-            color: #334155;
+            border-radius: 8px !important;
+            border: 1px solid #cbd5e1;
+            color: #1e293b;
             font-weight: 600;
-            font-size: 0.875rem;
+            font-size: 0.85rem;
             padding: 6px 14px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            transition: all 0.2s ease;
+            background: #ffffff;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+            transition: all 0.15s ease-in-out;
+            cursor: pointer;
         }
         .pagination .page-item.active .page-link {
-            background-color: #0284c7;
-            border-color: #0284c7;
-            color: #ffffff;
+            background-color: #0284c7 !important;
+            border-color: #0284c7 !important;
+            color: #ffffff !important;
             box-shadow: 0 2px 6px rgba(2, 132, 199, 0.35);
         }
         .pagination .page-item .page-link:hover {
             background-color: #f1f5f9;
-            border-color: #cbd5e1;
+            border-color: #94a3b8;
             color: #0284c7;
         }
         .pagination .page-item.disabled .page-link {
             background-color: #f8fafc;
             border-color: #e2e8f0;
             color: #94a3b8;
+            opacity: 0.7;
+            cursor: not-allowed;
+            pointer-events: none;
         }
+        /* Global protection against oversized SVGs in navigation / pagination */
+        nav svg,
         .pagination svg,
-        nav[aria-label="Pagination Navigation"] svg {
-            width: 1.25rem !important;
-            height: 1.25rem !important;
-            max-width: 1.25rem !important;
-            max-height: 1.25rem !important;
+        svg.w-5,
+        svg.h-5 {
+            width: 1.15rem !important;
+            height: 1.15rem !important;
+            max-width: 1.15rem !important;
+            max-height: 1.15rem !important;
+            display: inline-block !important;
+            vertical-align: middle !important;
         }
     </style>
     @yield('styles')
