@@ -519,7 +519,14 @@
             <!-- RIGHT COLUMN: Green Felt Betting Grid & Chips Tray -->
             <div class="col-12 col-lg-7 col-xl-8">
                 <div class="rl-cabinet p-3">
-                    
+
+                    <!-- Payout Multipliers Banner -->
+                    <div class="d-flex flex-wrap align-items-center justify-content-between px-3 py-2 mb-2 rounded-3 bg-dark bg-opacity-75 border border-secondary border-opacity-25" style="font-size: 0.8rem;">
+                        <span class="text-success fw-bold"><i class="fa-solid fa-circle me-1"></i>0 (Green): <span class="text-warning">36x</span> Payout</span>
+                        <span class="text-danger fw-bold"><i class="fa-solid fa-circle me-1"></i>Red Numbers: <span class="text-warning">{{ (float)($betOdds['red'] ?? 5) }}x</span> Payout</span>
+                        <span class="text-light fw-bold"><i class="fa-solid fa-circle text-secondary me-1"></i>Black Numbers: <span class="text-warning">{{ (float)($betOdds['black'] ?? 7) }}x</span> Payout</span>
+                    </div>
+
                     <!-- Felt Board Table -->
                     <div class="felt-board">
                         <!-- Numbers Grid (0 on left, 1-36, 2:1 Col on right) -->
@@ -535,6 +542,7 @@
                                 @php $isRed = in_array($n, $redNumbers); @endphp
                                 <div class="num-spot {{ $isRed ? 'red' : 'black' }}" onclick="handleSpotClick('straight', '{{ $n }}', this)" data-type="straight" data-value="{{ $n }}">
                                     <span>{{ $n }}</span>
+                                    <span class="badge bg-dark bg-opacity-50 text-warning px-1 py-0" style="font-size: 0.58rem; margin-top: -2px;">{{ $isRed ? (float)($betOdds['red'] ?? 5) : (float)($betOdds['black'] ?? 7) }}x</span>
                                 </div>
                             @endforeach
                             <div class="col-spot" onclick="handleSpotClick('col3', 'col3', this)" data-type="col3" data-value="col3">
@@ -546,6 +554,7 @@
                                 @php $isRed = in_array($n, $redNumbers); @endphp
                                 <div class="num-spot {{ $isRed ? 'red' : 'black' }}" onclick="handleSpotClick('straight', '{{ $n }}', this)" data-type="straight" data-value="{{ $n }}">
                                     <span>{{ $n }}</span>
+                                    <span class="badge bg-dark bg-opacity-50 text-warning px-1 py-0" style="font-size: 0.58rem; margin-top: -2px;">{{ $isRed ? (float)($betOdds['red'] ?? 5) : (float)($betOdds['black'] ?? 7) }}x</span>
                                 </div>
                             @endforeach
                             <div class="col-spot" onclick="handleSpotClick('col2', 'col2', this)" data-type="col2" data-value="col2">
@@ -557,6 +566,7 @@
                                 @php $isRed = in_array($n, $redNumbers); @endphp
                                 <div class="num-spot {{ $isRed ? 'red' : 'black' }}" onclick="handleSpotClick('straight', '{{ $n }}', this)" data-type="straight" data-value="{{ $n }}">
                                     <span>{{ $n }}</span>
+                                    <span class="badge bg-dark bg-opacity-50 text-warning px-1 py-0" style="font-size: 0.58rem; margin-top: -2px;">{{ $isRed ? (float)($betOdds['red'] ?? 5) : (float)($betOdds['black'] ?? 7) }}x</span>
                                 </div>
                             @endforeach
                             <div class="col-spot" onclick="handleSpotClick('col1', 'col1', this)" data-type="col1" data-value="col1">
@@ -690,7 +700,9 @@
                                 <div class="col-md-6">
                                     <div class="p-2 rounded bg-dark border border-secondary border-opacity-25">
                                         <div class="fw-bold text-warning mb-1">Inside Bets:</div>
-                                        <div>• <strong>Straight Up (Single #)</strong>: 36x Payout</div>
+                                        <div>• <strong>0 (Green Single #)</strong>: <span class="text-warning fw-bold">36x</span> Payout</div>
+                                        <div>• <strong>Red Single # (1, 3, 5, 7...)</strong>: <span class="text-warning fw-bold">{{ (float)($betOdds['red'] ?? 5) }}x</span> Payout</div>
+                                        <div>• <strong>Black Single # (2, 4, 6, 8...)</strong>: <span class="text-warning fw-bold">{{ (float)($betOdds['black'] ?? 7) }}x</span> Payout</div>
                                         <div>• <strong>Split (2 Numbers)</strong>: 18x Payout</div>
                                         <div>• <strong>Corner (4 Numbers)</strong>: 9x Payout</div>
                                     </div>

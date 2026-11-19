@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\RouletteEngine;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -33,6 +34,26 @@ class RouletteBet extends Model
             'net_profit' => 'decimal:2',
             'commission_amount' => 'decimal:2',
         ];
+    }
+
+    public function getOddsAttribute($value): float
+    {
+        if ($this->bet_type === 'straight') {
+            $num = is_numeric($this->bet_value) ? (int) $this->bet_value : -1;
+            if ($num === 0) {
+                return 36.00;
+            }
+            if (in_array($num, RouletteEngine::RED_NUMBERS, true)) {
+                return (float) (AdminSetting::current()?->roulette_red_multiplier ?? 5.00);
+            }
+            if (in_array($num, RouletteEngine::BLACK_NUMBERS, true)) {
+                return (float) (AdminSetting::current()?->roulette_black_multiplier ?? 7.00);
+            }
+
+            return 36.00;
+        }
+
+        return (float) ($value ?? 0);
     }
 
     public function getWinAmountAttribute(): float

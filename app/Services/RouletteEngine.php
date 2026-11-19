@@ -88,6 +88,39 @@ class RouletteEngine
     }
 
     /**
+     * Get exact payout odds for a specific bet type and value.
+     * Rules:
+     * - 0 (Green): 36.00x
+     * - Red number straight bet: 5.00x (dynamically roulette_red_multiplier)
+     * - Black number straight bet: 7.00x (dynamically roulette_black_multiplier)
+     * - Red outside bet: 5.00x
+     * - Black outside bet: 7.00x
+     * - Other bet types: standard table odds
+     */
+    public static function getOddsForBet(string $type, string $value = '', ?AdminSetting $setting = null): float
+    {
+        $setting ??= AdminSetting::current();
+        $oddsTable = self::getBetOdds($setting);
+
+        if ($type === 'straight') {
+            $num = is_numeric($value) ? (int) $value : -1;
+            if ($num === 0) {
+                return 36.00;
+            }
+            if (in_array($num, self::RED_NUMBERS, true)) {
+                return (float) ($setting->roulette_red_multiplier ?? 5.00);
+            }
+            if (in_array($num, self::BLACK_NUMBERS, true)) {
+                return (float) ($setting->roulette_black_multiplier ?? 7.00);
+            }
+
+            return 36.00;
+        }
+
+        return (float) ($oddsTable[$type] ?? (self::BET_ODDS[$type] ?? 1.00));
+    }
+
+    /**
      * Generate biased winning number according to configured weights.
      * Default pattern: 70% Red, 29% Black, 1% Green (rare).
      */
@@ -424,7 +457,7 @@ class RouletteEngine
                 $betWon = self::evaluateBetOutcome($bet->bet_type, $bet->bet_value, $winningNumber);
 
                 if ($betWon) {
-                    $multiplier = (float) ($bet->odds ?: ($oddsTable[$bet->bet_type] ?? (self::BET_ODDS[$bet->bet_type] ?? 1.0)));
+                    $multiplier = (float) ($bet->odds ?: self::getOddsForBet($bet->bet_type, $bet->bet_value, $setting));
                     $payoutDetails = GamePayoutService::calculate($bet->bet_amount, $multiplier);
                     $payout = (float) $payoutDetails['player_payout'];
                     $netProfit = (float) $payoutDetails['net_profit'];
@@ -556,7 +589,7 @@ class RouletteEngine
             $liability = 0.0;
             foreach ($bets as $b) {
                 if (self::evaluateBetOutcome($b->bet_type, $b->bet_value, $candidate)) {
-                    $multiplier = (float) ($b->odds ?: ($oddsTable[$b->bet_type] ?? (self::BET_ODDS[$b->bet_type] ?? 1.0)));
+                    $multiplier = (float) ($b->odds ?: self::getOddsForBet($b->bet_type, $b->bet_value));
                     $liability += ((float) $b->bet_amount * $multiplier);
                 }
             }
@@ -617,7 +650,7 @@ class RouletteEngine
                 'type' => $type,
                 'value' => $value,
                 'amount' => $amount,
-                'odds' => $oddsTable[$type],
+                'odds' => self::getOddsForBet($type, $value, $setting),
             ];
         }
 

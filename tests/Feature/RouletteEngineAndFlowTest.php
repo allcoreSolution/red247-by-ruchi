@@ -170,7 +170,7 @@ class RouletteEngineAndFlowTest extends TestCase
         ]);
 
         // Place bets:
-        // 1. Straight on 25 (Stake 100, Odds 36x -> Win 3600)
+        // 1. Straight on 25 (25 is RED: Stake 100, Odds 5x -> Gross 500, Net 460)
         $betStraight25 = RouletteBet::create([
             'bet_id' => 'BET_S25',
             'round_id' => $round->round_id,
@@ -178,7 +178,7 @@ class RouletteEngineAndFlowTest extends TestCase
             'bet_type' => 'straight',
             'bet_value' => '25',
             'bet_amount' => 100.00,
-            'odds' => 36.00,
+            'odds' => 5.00,
             'status' => 'pending',
         ]);
 
@@ -247,9 +247,9 @@ class RouletteEngineAndFlowTest extends TestCase
         // Check bets statuses & payouts
         $betStraight25->refresh();
         $this->assertEquals('won', $betStraight25->status);
-        // Gross 3600. Profit 3500 - 10% fee (350) = 3250 net payout
-        $this->assertEquals(3250.00, (float) $betStraight25->payout_amount);
-        $this->assertEquals(350.00, (float) $betStraight25->commission_amount);
+        // Gross 500. Profit 400 - 10% fee (40) = 460 net payout
+        $this->assertEquals(460.00, (float) $betStraight25->payout_amount);
+        $this->assertEquals(40.00, (float) $betStraight25->commission_amount);
 
         $betRed->refresh();
         $this->assertEquals('won', $betRed->status);
@@ -273,8 +273,8 @@ class RouletteEngineAndFlowTest extends TestCase
         $this->assertEquals(140.00, (float) $betCol1->payout_amount);
         $this->assertEquals(10.00, (float) $betCol1->commission_amount);
 
-        // Total win credit = 3250 + 380 + 280 + 140 = 4050.00
-        $expectedBalance = $initialBalance + 4050.00;
+        // Total win credit = 460 + 380 + 280 + 140 = 1260.00
+        $expectedBalance = $initialBalance + 1260.00;
         $this->assertEquals($expectedBalance, (float) $this->player->fresh()->balance);
     }
 
@@ -463,5 +463,47 @@ class RouletteEngineAndFlowTest extends TestCase
         $this->assertEquals(70.00, (float) $setting->roulette_red_weight);
         $this->assertEquals(29.00, (float) $setting->roulette_black_weight);
         $this->assertEquals(1.00, (float) $setting->roulette_green_weight);
+    }
+
+    public function test_straight_bets_have_exact_odds_for_zero_red_and_black(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 11, 12, 12, 0, 0, 'Asia/Kolkata'));
+
+        // 1. Verify getOddsForBet returns exact multipliers
+        $this->assertEquals(36.00, RouletteEngine::getOddsForBet('straight', '0'));
+        $this->assertEquals(5.00, RouletteEngine::getOddsForBet('straight', '18')); // 18 is Red
+        $this->assertEquals(7.00, RouletteEngine::getOddsForBet('straight', '8'));  // 8 is Black
+
+        // 2. Place bets via API
+        $roundData = RouletteEngine::getCurrentRound();
+        $round = $roundData['round_model'];
+        $round->status = 'betting';
+        $round->save();
+
+        $response = $this->actingAs($this->player)->postJson(route('api.roulette.place-bet'), [
+            'bets' => [
+                ['type' => 'straight', 'value' => '0', 'amount' => 10],
+                ['type' => 'straight', 'value' => '18', 'amount' => 10],
+                ['type' => 'straight', 'value' => '8', 'amount' => 10],
+            ],
+        ]);
+
+        $response->assertStatus(200);
+        $response->assertJson(['success' => true]);
+
+        // Verify stored odds in DB & model accessor
+        $betZero = RouletteBet::where('user_id', $this->player->id)->where('bet_value', '0')->first();
+        $betRed = RouletteBet::where('user_id', $this->player->id)->where('bet_value', '18')->first();
+        $betBlack = RouletteBet::where('user_id', $this->player->id)->where('bet_value', '8')->first();
+
+        $this->assertNotNull($betZero);
+        $this->assertNotNull($betRed);
+        $this->assertNotNull($betBlack);
+
+        $this->assertEquals(36.00, (float) $betZero->odds);
+        $this->assertEquals(5.00, (float) $betRed->odds);
+        $this->assertEquals(7.00, (float) $betBlack->odds);
+
+        Carbon::setTestNow();
     }
 }
